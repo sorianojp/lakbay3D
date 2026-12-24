@@ -1,6 +1,6 @@
 /** Turn a city snapshot into app tiles: node pipeline/bake.mjs pangasinan/dagupan */
 import fs from 'node:fs/promises';
-import { pickHeight } from './lib/buildings.mjs';
+import { checkBuildingOverrides, pickHeight } from './lib/buildings.mjs';
 import { boundsOf, boundsOverlap, clipPolygon, tileBounds, tileKeyAt } from './lib/geo.mjs';
 import { checkOverrides, normalizeRoads, normalizeWater, outsideWater, roadsForTile, solveBridges } from './lib/normalize.mjs';
 import { buildTerrain, readDem, setWaterLevels } from './lib/terrain.mjs';
@@ -10,8 +10,8 @@ const BUFFER_M = 60;
 const cityPath = process.argv[2] ?? 'pangasinan/dagupan';
 const dir = new URL(`../data/${cityPath}/`, import.meta.url);
 const read = async (f) => JSON.parse(await fs.readFile(new URL(f, dir), 'utf8'));
-const [city, overrides, rawRoads, rawWater, rawBuildings] = await Promise.all(
-  ['city.json', 'overrides/roads.json', 'raw/roads.json', 'raw/water.json', 'raw/buildings.json'].map(read)
+const [city, overrides, rawRoads, rawWater, rawBuildings, buildingOverrides] = await Promise.all(
+  ['city.json', 'overrides/roads.json', 'raw/roads.json', 'raw/water.json', 'raw/buildings.json', 'overrides/buildings.json'].map(read)
 );
 const { zoom, tiles } = city;
 const top = tileBounds(zoom, tiles.minX, tiles.minY).north;
@@ -33,6 +33,7 @@ if (roads.length < city.minRoads) problems.push(`only ${roads.length} roads, exp
 if (water.polygons.length < city.minWaterPolygons) problems.push(`only ${water.polygons.length} water polygons, expected at least ${city.minWaterPolygons}`);
 for (const name of city.requiredBridges) if (!bridges.some((b) => b.name === name)) problems.push(`missing bridge: ${name}`);
 for (const r of roads) if (r.points.length < 2 || r.points.flat().some((v) => !Number.isFinite(v))) problems.push(`road ${r.id}: bad geometry`);
+problems.push(...checkBuildingOverrides(buildingOverrides, rawBuildings.buildings));
 if (rawBuildings.buildings.length < city.buildings.minCount) problems.push(`only ${rawBuildings.buildings.length} buildings, expected at least ${city.buildings.minCount}`);
 if (terrain.heights.some((h) => !Number.isFinite(h) || h > 300)) problems.push('terrain has impossible heights');
 if (problems.length > 0) {
@@ -54,13 +55,15 @@ const qSteps = (ring) => {
   const flat = q(ring);
   return flat.map((v, i) => (i < 2 ? v : v - flat[i - 2]));
 };
+const HEIGHT_SOURCE_CODES = { osm: 'o', derived: 'd', satellite: 's', estimated: 'e', surveyed: 'm', photo: 'p' };
 const heightSources = {};
 const packBuilding = (b) => {
-  const [height, source] = pickHeight(b);
+  const fixed = buildingOverrides[b.id] ?? {};
+  const [height, source] = pickHeight(b, fixed);
   heightSources[source] = (heightSources[source] ?? 0) + 1;
   return {
-    r: b.rings.map(qSteps), h: Math.round(height * 10) / 10, s: source[0],
-    c: b.class, n: b.name, f: b.roof, m: b.minHeight || undefined,
+    r: b.rings.map(qSteps), h: Math.round(height * 10) / 10, s: HEIGHT_SOURCE_CODES[source], w: fixed.wallColor,
+    c: b.class, n: fixed.name ?? b.name, f: b.roof, m: b.minHeight || undefined,
   };
 };
 // Each building belongs to exactly one tile: the one holding the middle of its bounds

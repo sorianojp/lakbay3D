@@ -4,7 +4,7 @@
 - **Most Dagupan road widths are estimates:** no OSM road there has a width tag, so 325 widths come from lane counts and 4,488 from road class. Add measured widths to `data/pangasinan/dagupan/overrides/roads.json`.
 - **Water levels are estimates:** Dagupan's tidal level is 0 m EGM2008, the surface Copernicus DEM gives its rivers. The real mean sea level may differ by up to about a meter. Set `tidalLevelM` in `city.json` if a gauge reading becomes available.
 - **Building heights are approximate:** about 92% of Dagupan's buildings use satellite heights from 2023. Against the 43 with mapped floor counts they are off by 2.7 m on average (at 3.2 m per floor). About 8% have no reading and default to 4 m.
-- **Building use is mostly a guess:** few footprints have a mapped type, so house or shop is chosen from size, height, land use and places inside. Facades are generic.
+- **Building use is mostly a guess:** few footprints have a mapped type, so house or shop is chosen from size, height, land use and places inside. Roof colors are real (from the aerial photo), but walls and shop signs are typical of the area, not copies. Sources that could fix this: UP's LiPAD laser-scan data for heights (by request), and about 1,900 located Dagupan photos on Wikimedia Commons for walls (33 shared positions, so each building must be recognized by eye; its API limits request rates).
 - **Buildings in water:** 163 footprints stand in mapped rivers or ponds. Some may be real stilt or fishpond houses, so they are kept.
 - **Walking on rivers:** the ground height over water is the bank height, so walkers cross rivers just above the surface.
 - **Missing fishponds:** ponds visible in the imagery north of Pantal Road are not mapped as water in OSM.
@@ -17,6 +17,7 @@
 - **Vite bundle size warning:** `dist/assets/index-*.js` is ~730 KB (~203 KB gzip) because Three.js is bundled in a single chunk; adding `manualChunks` in `vite.config.ts` can split `three` into a separate vendor chunk.
 
 ## Resolved
+- **2026-12-24:** Every building wall and parapet was wound inside out, so walls were lit from the wrong side.
 - **2026-12-24:** The map is cut to Pangasinan, and nobody can walk, drive or fly past the border.
 - **2026-12-24:** Pitched roofs were wound upside down, so houses looked roofless from above.
 - **2026-12-24:** Dagupan terrain noise and land poking through water, replaced with DeltaDTM and flat water levels. Aerial photos were also stretched by up to 12 m at tile edges.

@@ -29,8 +29,10 @@ interface BakedBuilding {
   r: number[][];
   /** Height in meters */
   h: number;
-  /** Height source: osm, derived from floors, satellite, or estimated */
-  s: 'o' | 'd' | 's' | 'e';
+  /** Height source: osm, derived from floors, satellite, estimated, measured on site, or read from a photo */
+  s: 'o' | 'd' | 's' | 'e' | 'm' | 'p';
+  /** Confirmed wall color */
+  w?: string;
   /** Overture building class, name, roof shape and minimum height */
   c?: string;
   n?: string;
@@ -127,7 +129,7 @@ export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projectio
       for (let i = 2; i < flat.length; i++) flat[i] += flat[i - 2];
       return toLocal(flat);
     })),
-    props: { baked: true, render_height: b.h, render_min_height: b.m ?? 0, class: b.c, name: b.n, roof: b.f },
+    props: { baked: true, render_height: b.h, render_min_height: b.m ?? 0, class: b.c, name: b.n, roof: b.f, colour: b.w },
   }));
   data.roads = [];
   data.roadNames = [];

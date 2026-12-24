@@ -26,6 +26,11 @@ export interface BuildingProfile {
   vRepeatMeters: number;
 }
 
+/** Corrugated metal: mostly bare or rusting, with some painted red, green and blue */
+const METAL_ROOFS = [
+  0xa3a7a8, 0x92979a, 0xb2b3af, 0x8a8782, 0x9a7a62, 0x86604a, 0x76503f, 0x8f3b30, 0xa14a38, 0x3f6b55, 0x44627f, 0xb9b4a8,
+];
+
 function pointInRing(x: number, z: number, ring: Array<{ x: number; z: number }>): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -320,13 +325,14 @@ export function classifyBuilding(
       });
     }
     case 'commercial': {
-      const tints = [0xfef6ea, 0xf2ece1, 0xeef2f7, 0xfceee3, 0xeef6f0];
+      const tints = [0xf6efdf, 0xe9e4d8, 0xd9dcdc, 0xf0dcc4, 0xd5e2d3, 0xefe0a8, 0xcfdbe6, 0xe8c9bb, 0xc9c6be];
       return finalize({
         kind,
         height,
-        roofStyle: 'flat',
+        // Low shops usually have metal roofs; taller ones have concrete decks
+        roofStyle: isBaked && height < 9 ? 'hip' : 'flat',
         wallTint: explicitColor ?? tints[Math.floor(hash * tints.length)],
-        roofColor: 0x7a818c,
+        roofColor: isBaked && height < 9 ? METAL_ROOFS[Math.floor(((hash * 13.7) % 1) * METAL_ROOFS.length)] : 0x8d8c87,
         uRepeatMeters: 16,
         vRepeatMeters: 14,
       });
@@ -393,14 +399,13 @@ export function classifyBuilding(
     case 'house':
     default: {
       // Colorful realistic Filipino residential houses & galvanized Yero roofs!
-      const wallTints = [0xfff6e8, 0xf5e6d3, 0xe8f1f5, 0xf7ebe8, 0xedf4ea, 0xf3ecd8, 0xeaeef2];
-      const roofTints = [0x9e3f32, 0x2f6b56, 0x3b5c7e, 0x8d5b3e, 0x6f7a85, 0xa84b36];
+      const wallTints = [0xf5ecda, 0xeadcc4, 0xd3e0e6, 0xeed3c8, 0xd6e4cf, 0xf0e3b0, 0xc4c0b6, 0xb3afa6, 0xe6e6e2];
       return finalize({
         kind: 'house',
         height,
         roofStyle: 'hip',
         wallTint: explicitColor ?? wallTints[Math.floor(hash * wallTints.length)],
-        roofColor: roofTints[Math.floor(((hash * 13.7) % 1) * roofTints.length)],
+        roofColor: METAL_ROOFS[Math.floor(((hash * 13.7) % 1) * METAL_ROOFS.length)],
         uRepeatMeters: 12,
         vRepeatMeters: 7.2,
       });

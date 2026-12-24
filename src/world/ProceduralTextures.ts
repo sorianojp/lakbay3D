@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BuildingKind } from './BuildingClassifier';
+import { createTownMaterials } from './Facades';
 
 export interface FacadeMaterialSet {
   byKind: Record<BuildingKind, THREE.MeshStandardMaterial>;
@@ -276,108 +277,6 @@ function createCondoMaterial(): THREE.MeshStandardMaterial {
   return buildMat(ac, ec, rc, bc, 0.7, 0.15, 0.52);
 }
 
-/** 3. 1024px Commercial Shopfront / Shophouse (Ground Retail Signboards, Awnings & Upper Offices) */
-function createCommercialMaterial(): THREE.MeshStandardMaterial {
-  const W = 1024, H = 1024;
-  const [ac, a] = makeCanvas(W, H);
-  const [ec, e] = makeCanvas(W, H);
-  const [rc, r] = makeCanvas(W, H);
-  const [bc, b] = makeCanvas(W, H);
-
-  a.fillStyle = '#eeeae2';
-  a.fillRect(0, 0, W, H);
-  e.fillStyle = '#000';
-  e.fillRect(0, 0, W, H);
-  r.fillStyle = '#cccccc';
-  r.fillRect(0, 0, W, H);
-  b.fillStyle = '#c4c4c4';
-  b.fillRect(0, 0, W, H);
-
-  const cols = 4, rows = 4;
-  const cw = W / cols, rh = H / rows;
-  const awningColors = ['#c82333', '#1d4ed8', '#047857', '#d97706'];
-  const signColors = ['#1e3a8a', '#991b1b', '#065f46', '#92400e'];
-
-  for (let row = 0; row < rows; row++) {
-    const isGround = row === rows - 1;
-    a.fillStyle = 'rgba(30, 41, 59, 0.22)';
-    a.fillRect(0, row * rh, W, 12);
-    b.fillStyle = '#ffffff';
-    b.fillRect(0, row * rh, W, 12);
-
-    for (let col = 0; col < cols; col++) {
-      const x = col * cw + 18;
-      const y = row * rh + (isGround ? 28 : 34);
-      const pw = cw - 36;
-      const ph = rh - (isGround ? 36 : 62);
-      const h = hash2(col * 7 + 1, row * 9);
-
-      if (isGround) {
-        // Illuminated commercial shopfront fascia signboard above awning!
-        a.fillStyle = signColors[col % signColors.length];
-        a.fillRect(x - 8, y - 6, pw + 16, 30);
-        a.fillStyle = '#f8fafc';
-        a.fillRect(x + 12, y + 4, pw * 0.55, 10);
-        e.fillStyle = '#fef3c7';
-        e.fillRect(x + 8, y + 2, pw * 0.62, 14);
-
-        // Striped fabric retail canopy awning
-        const awnY = y + 26;
-        a.fillStyle = awningColors[col % awningColors.length];
-        a.fillRect(x - 10, awnY, pw + 20, 32);
-        a.fillStyle = 'rgba(255,255,255,0.48)';
-        for (let sx = x - 6; sx < x + pw + 6; sx += 28) {
-          a.fillRect(sx, awnY, 12, 32);
-        }
-        b.fillStyle = '#ffffff';
-        b.fillRect(x - 10, awnY, pw + 20, 32);
-
-        // Large warm display glass storefront
-        const winY = awnY + 32;
-        const winH = ph - 58;
-        a.fillStyle = '#1b354b';
-        a.fillRect(x, winY, pw, winH);
-        a.fillStyle = 'rgba(255, 240, 200, 0.3)';
-        a.fillRect(x + 8, winY + 10, pw - 16, winH - 18);
-        a.fillStyle = '#cbd5e1';
-        a.fillRect(x + pw * 0.35, winY, 4, winH);
-        a.fillRect(x + pw * 0.7, winY, 4, winH);
-
-        b.fillStyle = '#333333';
-        b.fillRect(x, winY, pw, winH);
-        paintOrganicLitWindow(e, x + 6, winY + 6, pw - 12, winH - 12, 0.78);
-        r.fillStyle = '#1e1e1e';
-        r.fillRect(x, winY, pw, winH);
-      } else {
-        // Upper office / apartment window with stone sill & mullions
-        a.fillStyle = '#64748b';
-        a.fillRect(x - 4, y - 4, pw + 8, ph + 8);
-        const grad = a.createLinearGradient(x, y, x, y + ph);
-        grad.addColorStop(0, '#365573');
-        grad.addColorStop(1, '#1e3348');
-        a.fillStyle = grad;
-        a.fillRect(x, y, pw, ph);
-        a.fillStyle = '#cbd5e1';
-        a.fillRect(x + pw * 0.5 - 2, y, 4, ph);
-        a.fillRect(x, y + ph * 0.45, pw, 3);
-        a.fillRect(x - 8, y + ph + 2, pw + 16, 10);
-
-        b.fillStyle = '#3a3a3a';
-        b.fillRect(x, y, pw, ph);
-        b.fillStyle = '#ffffff';
-        b.fillRect(x - 8, y + ph + 2, pw + 16, 10);
-        r.fillStyle = '#282828';
-        r.fillRect(x, y, pw, ph);
-
-        if (h > 0.62) {
-          paintOrganicLitWindow(e, x + 4, y + 4, pw - 8, ph - 8, h);
-        }
-      }
-    }
-  }
-  return buildMat(ac, ec, rc, bc, 0.68, 0.14, 0.46);
-}
-
 /** 4. Shopping Mall (Architectural Cladding Panels, Glass Atrium & Signage Frieze) */
 function createMallMaterial(): THREE.MeshStandardMaterial {
   const W = 512, H = 512;
@@ -437,74 +336,6 @@ function createMallMaterial(): THREE.MeshStandardMaterial {
   paintOrganicLitWindow(e, 22, 362, W - 44, 132, 0.76);
 
   return buildMat(ac, ec, rc, bc, 0.52, 0.3, 0.38);
-}
-
-/** 5. Filipino Residential House (Plaster, Jalousie Windows, Rain Canopies & Wood Door) */
-function createHouseMaterial(): THREE.MeshStandardMaterial {
-  const W = 512, H = 512;
-  const [ac, a] = makeCanvas(W, H);
-  const [ec, e] = makeCanvas(W, H);
-  const [rc, r] = makeCanvas(W, H);
-  const [bc, b] = makeCanvas(W, H);
-
-  a.fillStyle = '#f3efe6';
-  a.fillRect(0, 0, W, H);
-  e.fillStyle = '#000';
-  e.fillRect(0, 0, W, H);
-  r.fillStyle = '#e0e0e0';
-  r.fillRect(0, 0, W, H);
-  b.fillStyle = '#c8c8c8';
-  b.fillRect(0, 0, W, H);
-
-  a.fillStyle = '#c6bfb0';
-  a.fillRect(0, H - 56, W, 56);
-
-  const cols = 4, rows = 2;
-  const cw = W / cols, rh = H / rows;
-
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const x = col * cw + 22;
-      const y = row * rh + 48;
-      const pw = cw - 44;
-      const ph = rh - 108;
-      const h = hash2(col * 11, row * 5);
-
-      if (row === 1 && col === 1) {
-        a.fillStyle = '#6b4423';
-        a.fillRect(x + 8, y + 6, pw - 16, rh - 54);
-        a.fillStyle = '#4a2e16';
-        a.fillRect(x + 14, y + 16, pw - 28, 45);
-        b.fillStyle = '#505050';
-        b.fillRect(x + 8, y + 6, pw - 16, rh - 54);
-        continue;
-      }
-
-      a.fillStyle = '#ffffff';
-      a.fillRect(x - 5, y - 5, pw + 10, ph + 10);
-      a.fillStyle = '#2d465c';
-      a.fillRect(x, y, pw, ph);
-      a.fillStyle = 'rgba(200, 220, 235, 0.28)';
-      for (let sy = y + 8; sy < y + ph; sy += 12) {
-        a.fillRect(x, sy, pw, 2);
-      }
-
-      a.fillStyle = '#94a3b8';
-      a.fillRect(x - 8, y - 12, pw + 16, 8);
-      b.fillStyle = '#ffffff';
-      b.fillRect(x - 8, y - 12, pw + 16, 8);
-      b.fillStyle = '#444444';
-      b.fillRect(x, y, pw, ph);
-
-      r.fillStyle = '#383838';
-      r.fillRect(x, y, pw, ph);
-
-      if (h > 0.55) {
-        paintOrganicLitWindow(e, x + 2, y + 2, pw - 4, ph - 4, 0.6);
-      }
-    }
-  }
-  return buildMat(ac, ec, rc, bc, 0.85, 0.04, 0.44);
 }
 
 /** 6. 1024px Heritage / Bahay na Bato / Church Coral-Stone Facade (Capiz Windows, Ventanillas & Arches) */
@@ -1117,12 +948,13 @@ function createWaterNormalTexture(): THREE.CanvasTexture {
 }
 
 export function createWorldMaterials(): FacadeMaterialSet {
+  const town = createTownMaterials();
   const byKind: Record<BuildingKind, THREE.MeshStandardMaterial> = {
     skyscraper: createSkyscraperMaterial(),
     condo: createCondoMaterial(),
-    commercial: createCommercialMaterial(),
+    commercial: town.commercial,
     mall: createMallMaterial(),
-    house: createHouseMaterial(),
+    house: town.house,
     church: createHeritageMaterial(true),
     heritage: createHeritageMaterial(false),
     school: createSchoolMaterial(),
@@ -1145,6 +977,7 @@ export function createWorldMaterials(): FacadeMaterialSet {
     vertexColors: true,
     roughness: 0.78,
     metalness: 0.18,
+    side: THREE.DoubleSide, // eaves and canopies are seen from below
   });
 
   const asphaltMaps = createAsphaltMaps();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { heightInside, pickHeight } from './buildings.mjs';
+import { checkBuildingOverrides, heightInside, pickHeight } from './buildings.mjs';
 import { assembleRings, clipPolygon, tileBounds, tileKeyAt } from './geo.mjs';
 import { toUtm } from './utm.mjs';
 import { checkOverrides, normalizeRoads, normalizeWater, outsideWater, roadsForTile, solveBridges } from './normalize.mjs';
@@ -141,4 +141,11 @@ test('mapped floors beat satellite heights', () => {
   assert.deepEqual(pickHeight({ floors: 2, sampledHeight: 9 }), [6.4, 'derived']);
   assert.deepEqual(pickHeight({ sampledHeight: 1 }), [2.6, 'satellite']);
   assert.deepEqual(pickHeight({}), [4, 'estimated']);
+});
+
+test('confirmed building facts win and mistakes are reported', () => {
+  assert.deepEqual(pickHeight({ floors: 2, sampledHeight: 9 }, { height: 12.4, source: 'surveyed' }), [12.4, 'surveyed']);
+  const known = [{ id: 'a' }];
+  assert.deepEqual(checkBuildingOverrides({ a: { floors: 3, wallColor: '#d8c9a0', source: 'photo' } }, known), []);
+  assert.equal(checkBuildingOverrides({ b: { height: 900, color: 'red' } }, known).length, 4);
 });

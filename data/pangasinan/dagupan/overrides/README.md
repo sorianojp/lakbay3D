@@ -10,3 +10,16 @@
 
 Allowed fields: `width` (carriageway, meters), `lanes`, `name`, `bridgeName`, `passesOver` (true or false, bridges only) and `source`.
 `source` is required and must be `surveyed` or `estimated`. Run `npm run city:bake` after editing.
+
+## Buildings
+
+`buildings.json` holds confirmed facts about single buildings. These beat every estimate. Keys are the building's `id` in `raw/buildings.json`:
+
+```json
+{
+  "5c34875c-e2fc-40ac-be7f-55d0dd4b4623": { "height": 18.5, "wallColor": "#e8dcc0", "source": "surveyed" }
+}
+```
+
+Allowed fields: `height` (meters, to the top of the roof), `floors`, `wallColor`, `name`, `source` and `note`.
+`source` is required and must be `surveyed` (measured on site) or `photo` (read from a photo).

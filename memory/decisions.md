@@ -53,3 +53,12 @@
 
 ## 2026-12-24 — Cut the Map at the Exact Province Line
 - **Why:** The user wants Pangasinan only. The full OSM outline is just 2,153 points, so it is used unsimplified. Municipal waters count as part of the province. Data is clipped per tile in the browser, so it works for live and baked tiles.
+
+## 2026-12-24 — Shop Signs Use Generic Trade Names
+- **Why:** The map data does not say which business is where, so signs read "Bakery" or "Hardware" instead of naming real shops in possibly wrong places.
+
+## 2026-12-24 — Measured Heights Include the Roof
+- **Why:** Satellite heights reach into pitched roofs, so on baked buildings the walls stop below the measured height instead of the roof being added on top.
+
+## 2026-12-24 — Real Looks Come Only From Real Evidence
+- **Why:** The user wants buildings to match the real world 1:1. Roof colors are read live from the aerial photo. Confirmed facts go in `overrides/buildings.json` with a source. Google's 3D tiles are not used to build models, because its terms forbid extracting or storing that data.

@@ -10,7 +10,7 @@
 ## Architecture Map
 - **City Data Pipeline** (plain Node, no TypeScript)
   - `npm run city:fetch` saves OSM, DeltaDTM, Overture and Google height data to `data/pangasinan/dagupan/raw/` (gitignored). Name parts to refresh only those: `npm run city:fetch -- buildings`. `npm run city:bake` validates it and writes `public/cities/dagupan/` (committed). `npm test` covers the geometry helpers.
-  - `data/<province>/<city>/city.json` sets the tile range and required bridges; `overrides/roads.json` holds measured corrections by OSM way ID.
+  - `data/<province>/<city>/city.json` sets the tile range and required bridges; `overrides/roads.json` holds measured corrections by OSM way ID, and `overrides/buildings.json` holds confirmed height, floors, wall color and name by building ID.
   - Terrain: `pipeline/lib/terrain.mjs` bakes DeltaDTM v1.1 into `terrain.bin`; `src/world/BakedTerrain.ts` serves it through `TerrainElevation`, fading into the live DEM at the city edge. `src/world/LevelWater.ts` draws flat water, bank walls and the mask that cuts water out of the terrain.
   - `src/regions/pangasinan/registry.ts` lists baked cities; `src/world/BakedCityTiles.ts` swaps their buildings, roads, rivers and ponds into the live tile. Sea, parks and POIs still come from the live tile.
   - Buildings: `pipeline/lib/buildings.mjs` reads Overture footprints and samples Google Open Buildings 2.5D heights. Each baked building has a height source: `o` OSM, `d` derived from floors, `s` satellite, `e` estimated.
@@ -28,6 +28,8 @@
 - **3D Geometry & Lighting**
   - `src/world/RoadGraph.ts` — Planar crossing & T-junction splitting, canonical `RoadNode`s, acute Y-fork gore clearance, degree-2 bend/width-taper transitions, 6-step Bezier curb fillets, and inscribed junction radius calculation.
   - `src/world/TileBuilder.ts` — Merged-geometry buildings (flat/ridged-hip/gabled/pyramidal roofs, cornices, rooftop tanks/beacons), unified road-graph meshes, multi-level Skyways/bridges with hammerhead piers, instanced trees/streetlights/bollards/signs/cat's-eyes.
+  - `src/world/Facades.ts` — Shop and house walls drawn from one image sheet: whole floors and window bays, shopfronts on street sides, plain walls between touching buildings, and canopies.
+  - `src/world/RoofColors.ts` — Recolors each roof from the live aerial photo once it loads.
   - `src/world/BuildingClassifier.ts` — Prioritizes OSM `height` → `building:levels * 3.2 m` → MVT `render_height` → realistic PH architectural profiles.
   - `src/world/SolarPosition.ts` & `src/world/SkySystem.ts` — NOAA-derived astronomical solar azimuth/elevation lighting & atmospheric sky dome.
 - **Player, Multiplayer & UI**

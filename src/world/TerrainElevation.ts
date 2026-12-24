@@ -22,6 +22,9 @@ interface SatCacheEntry {
   disposed: boolean;
   ready: boolean;
   waiters: Array<(tex: THREE.Texture) => void>;
+  /** Pixels of the finished photo, kept so roofs can take their real colors from it */
+  pixels: ImageData | null;
+  pixelWaiters: Array<(pixels: ImageData) => void>;
 }
 
 /**
@@ -75,7 +78,8 @@ export class TerrainElevation {
     z: number,
     x: number,
     y: number,
-    onLoaded: (tex: THREE.Texture) => void
+    onLoaded: (tex: THREE.Texture) => void,
+    onPixels?: (pixels: ImageData) => void
   ): void {
     const key = `${z}/${x}/${y}`;
     const existing = this.satTextures.get(key);
@@ -83,6 +87,10 @@ export class TerrainElevation {
       // Refresh LRU ordering
       this.satTextures.delete(key);
       this.satTextures.set(key, existing);
+      if (onPixels) {
+        if (existing.pixels) onPixels(existing.pixels);
+        else existing.pixelWaiters.push(onPixels);
+      }
       if (existing.ready) {
         onLoaded(existing.tex);
       } else {
@@ -108,6 +116,8 @@ export class TerrainElevation {
       disposed: false,
       ready: false,
       waiters: [onLoaded],
+      pixels: null,
+      pixelWaiters: onPixels ? [onPixels] : [],
     };
 
     // LRU cap high enough (84) so currently visible tiles are never evicted mid-render
@@ -149,6 +159,12 @@ export class TerrainElevation {
       const subZ = z + 2;
       const baseX = x * 4;
       const baseY = y * 4;
+      let pending = 16;
+      const settle = () => {
+        if (--pending > 0 || entry.disposed) return;
+        entry.pixels = ctx.getImageData(0, 0, 1024, 1024);
+        for (const cb of entry.pixelWaiters.splice(0)) cb(entry.pixels);
+      };
       for (let dy = 0; dy < 4; dy++) {
         for (let dx = 0; dx < 4; dx++) {
           const subUrl = SATELLITE_URL.replace('{z}', String(subZ))
@@ -160,7 +176,9 @@ export class TerrainElevation {
             if (entry.disposed) return;
             ctx.drawImage(subImg, dx * 256, dy * 256, 256, 256);
             tex.needsUpdate = true;
+            settle();
           };
+          subImg.onerror = settle;
           subImg.src = subUrl;
         }
       }

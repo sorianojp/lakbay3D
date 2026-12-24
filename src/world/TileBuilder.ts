@@ -6,6 +6,8 @@ import { BuildingKind, classifyBuilding } from './BuildingClassifier';
 import { ProjectedOverpassData } from './OverpassEnricher';
 import { buildBankWalls, buildCutFace, buildLandMask, buildWaterSurface, findBankEdges } from './LevelWater';
 import { pointInPolygon } from '../geo/polygon';
+import { RoofPatch, colorRoofsFromPhoto } from './RoofColors';
+import { CANOPY_HEIGHT, WallRole, pushCanopy, pushTownWalls, wallFrame } from './Facades';
 import { provinceEdges } from '../regions/pangasinan/clip';
 import { FacadeMaterialSet } from './ProceduralTextures';
 import { RawGraphRoad, SolvedRoadGraph, buildSolvedRoadGraph, samplePointAtDist } from './RoadGraph';
@@ -1340,6 +1342,8 @@ export function buildTileMesh(
   const banks = findBankEdges(levelWater, tileFrac);
   const toLocalY = (level: number) => level - terrain.originElevation;
 
+  let recolorRoofs: ((pixels: ImageData) => void) | null = null;
+
   // 1. REAL 1:1 Elevation 3D Terrain Mesh draped with Real Satellite World Imagery + Roadbed Carving!
   const terrainGeo = buildTerrainPatch(
     data.x,
@@ -1374,6 +1378,8 @@ export function buildTileMesh(
       tileTerrainMat.vertexColors = false; // Show true real-world satellite colors!
       tileTerrainMat.color.setHex(0xe8ece8);
       tileTerrainMat.needsUpdate = true;
+    }, (pixels) => {
+      if (!isDisposed) queueMicrotask(() => recolorRoofs?.(pixels));
     });
     materialsToDispose.push({
       dispose: () => {
@@ -1429,6 +1435,7 @@ export function buildTileMesh(
     wallGeosByKind,
     flatRoofGeo,
     pitchedRoofGeo,
+    roofPatches,
     beacons,
     waterTanks,
   } = buildRealisticBuildings(
@@ -1442,6 +1449,8 @@ export function buildTileMesh(
     getY,
     overpass
   );
+
+  recolorRoofs = (pixels) => colorRoofsFromPhoto(roofPatches, flatRoofGeo, pitchedRoofGeo, pixels, tileFrac);
 
   for (const kind of ALL_BUILDING_KINDS) {
     const geo = wallGeosByKind[kind];
@@ -2156,6 +2165,16 @@ function pushColoredBoxWithUvs(
   geos.push(nonIdx);
 }
 
+/** Floor and window-bay size in each wall image, for kinds whose images repeat in regular rows */
+const WALL_FIT: Partial<Record<BuildingKind, { floorM: number; bayM: number }>> = {
+  skyscraper: { floorM: 3.5, bayM: 3 },
+  condo: { floorM: 3.5, bayM: 20 / 6 },
+  school: { floorM: 3.5, bayM: 2.5 },
+  heritage: { floorM: 4, bayM: 16 / 6 },
+};
+
+const isTownKind = (kind: BuildingKind): kind is 'commercial' | 'house' => kind === 'commercial' || kind === 'house';
+
 /** Push vertical walls with v=0 anchored EXACTLY at street level `groundY` (never burying ground-floor shopfronts!) */
 function pushVerticalWalls(
   bucket: WallBucket,
@@ -2166,32 +2185,29 @@ function pushVerticalWalls(
   uRepeatMeters: number,
   vRepeatMeters: number,
   wallTint: THREE.Color,
-  applyBaseAo: boolean
+  applyBaseAo: boolean,
+  fit?: { floorM: number; bayM: number }
 ): void {
   const v0 = (bottomY - groundY) / vRepeatMeters;
-  const v1 = (topY - groundY) / vRepeatMeters;
+  // Stretch the image slightly so floors and window bays come out whole
+  const v1 = fit
+    ? (Math.max(1, Math.round((topY - groundY) / fit.floorM)) * fit.floorM) / vRepeatMeters
+    : (topY - groundY) / vRepeatMeters;
 
   for (let rIdx = 0; rIdx < rings.length; rIdx++) {
     const ring = rings[rIdx];
     if (ring.length < 3) continue;
     const area = signedArea(ring);
     if (Math.abs(area) < 0.5) continue;
-    const flip = area > 0 ? -1 : 1;
-
     let uAccum = 0;
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i];
       const next = ring[(i + 1) % ring.length];
-      const dx = next.x - a.x;
-      const dz = next.z - a.z;
-      const edgeLen = Math.hypot(dx, dz);
+      const { left, right, len: edgeLen, nx, nz } = wallFrame(a, next, area);
       if (edgeLen < 0.2) continue;
 
-      const nx = (dz / edgeLen) * flip;
-      const nz = (-dx / edgeLen) * flip;
-
       const u0 = uAccum / uRepeatMeters;
-      uAccum += edgeLen;
+      uAccum += fit ? Math.max(1, Math.round(edgeLen / fit.bayM)) * fit.bayM : edgeLen;
       const u1 = uAccum / uRepeatMeters;
 
       const faceShade = 0.86 + 0.14 * Math.abs(nx * 0.72 + nz * 0.68);
@@ -2203,27 +2219,15 @@ function pushVerticalWalls(
       const botG = topG * baseAo;
       const botB = topB * baseAo;
 
-      if (flip > 0) {
-        bucket.positions.push(
-          a.x, bottomY, a.z,
-          next.x, bottomY, next.z,
-          next.x, topY, next.z,
-          a.x, bottomY, a.z,
-          next.x, topY, next.z,
-          a.x, topY, a.z
-        );
-        bucket.uvs.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
-      } else {
-        bucket.positions.push(
-          next.x, bottomY, next.z,
-          a.x, bottomY, a.z,
-          a.x, topY, a.z,
-          next.x, bottomY, next.z,
-          a.x, topY, a.z,
-          next.x, topY, next.z
-        );
-        bucket.uvs.push(u1, v0, u0, v0, u0, v1, u1, v0, u0, v1, u1, v1);
-      }
+      bucket.positions.push(
+        left.x, bottomY, left.z,
+        right.x, bottomY, right.z,
+        right.x, topY, right.z,
+        left.x, bottomY, left.z,
+        right.x, topY, right.z,
+        left.x, topY, left.z
+      );
+      bucket.uvs.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
       bucket.colors.push(
         botR, botG, botB,
         botR, botG, botB,
@@ -2255,6 +2259,16 @@ function pushRoofCorniceAndParapet(
   const uvs: number[] = [];
   const colors: number[] = [];
 
+  // Outer edge, with neighboring sides meeting at each corner
+  const normals = outer.map((p, i) => wallFrame(p, outer[(i + 1) % outer.length], area));
+  const rim = outer.map((p, i) => {
+    const m = normals[(i + outer.length - 1) % outer.length];
+    const n = normals[i];
+    if (m.len < 0.05 || n.len < 0.05) return p;
+    const reach = overhang / Math.max(0.35, 1 + m.nx * n.nx + m.nz * n.nz);
+    return { x: p.x + (m.nx + n.nx) * reach, z: p.z + (m.nz + n.nz) * reach };
+  });
+
   const rimTopY = topY + parapetH;
   const corniceBotY = topY - 0.35;
   const cr = color.r * 0.94;
@@ -2272,15 +2286,13 @@ function pushRoofCorniceAndParapet(
     const len = Math.hypot(dx, dz);
     if (len < 0.25) continue;
 
-    const p0 = flip > 0 ? a : b;
-    const p1 = flip > 0 ? b : a;
-    const nx = (dz / len) * flip;
-    const nz = (-dx / len) * flip;
+    // Left to right as seen from outside, so every face points the right way
+    const p0 = flip > 0 ? b : a;
+    const p1 = flip > 0 ? a : b;
 
-    const o0x = p0.x + nx * overhang;
-    const o0z = p0.z + nz * overhang;
-    const o1x = p1.x + nx * overhang;
-    const o1z = p1.z + nz * overhang;
+    const oa = rim[i];
+    const ob = rim[(i + 1) % outer.length];
+    const [{ x: o0x, z: o0z }, { x: o1x, z: o1z }] = flip > 0 ? [ob, oa] : [oa, ob];
 
     // Projecting outer cornice/parapet fascia face
     positions.push(
@@ -2648,6 +2660,7 @@ function buildRealisticBuildings(
   wallGeosByKind: Record<BuildingKind, THREE.BufferGeometry | null>;
   flatRoofGeo: THREE.BufferGeometry | null;
   pitchedRoofGeo: THREE.BufferGeometry | null;
+  roofPatches: RoofPatch[];
   beacons: Array<{ x: number; y: number; z: number }>;
   waterTanks: Array<{ x: number; y: number; z: number }>;
 } {
@@ -2658,8 +2671,11 @@ function buildRealisticBuildings(
 
   const flatRoofGeos: THREE.BufferGeometry[] = [];
   const pitchedRoofGeos: THREE.BufferGeometry[] = [];
+  // Which roof surface belongs to which footprint, so the aerial photo can color it later
+  const roofOwners = new Map<THREE.BufferGeometry, { ring: Array<{ x: number; z: number }>; base: number }>();
   const beacons: Array<{ x: number; y: number; z: number }> = [];
   const waterTanks: Array<{ x: number; y: number; z: number }> = [];
+  const canopies = { positions: [] as number[], uvs: [] as number[], colors: [] as number[] };
 
   const wallTint = new THREE.Color();
   const roofColor = new THREE.Color();
@@ -2806,7 +2822,8 @@ function buildRealisticBuildings(
 
     const effectiveMinH = Math.max(minHeight, profile.minHeight);
     const height = profile.height + (idx % 7) * 0.04; // tiny height micro-offset kills coplanar roof Z-fighting
-    const topY = groundY + height;
+    const isBakedBuilding = b.props['baked'] === true;
+    let topY = groundY + height;
     const bottomY =
       effectiveMinH > 0.3
         ? groundY + effectiveMinH
@@ -2942,44 +2959,95 @@ function buildRealisticBuildings(
       continue;
     }
 
-    // 1. Standard Vertical Facade Walls with Baked Ground-Contact AO & exact street-level UV anchor
-    pushVerticalWalls(
-      bucket,
-      cleanRings,
-      bottomY,
-      topY,
-      groundY,
-      profile.uRepeatMeters,
-      profile.vRepeatMeters,
-      wallTint,
-      true
-    );
-
-    // 2. Realistic Roofs (True Ridged Hip Roofs vs Concrete Roofs with Projecting 3D Cornices)
+    // 1. Decide the roof first: measured heights reach into a pitched roof, so its walls end lower
     let builtPitched = false;
-    const isSimpleFootprint = b.rings.length === 1 && outer.length <= 8 && bw < 26 && bd < 26;
-
-    if (
+    const maxPitchedSpan = isBakedBuilding && (profile.kind === 'commercial' || profile.kind === 'house') ? 42 : 26;
+    const isSimpleFootprint = b.rings.length === 1 && outer.length <= 8 && bw < maxPitchedSpan && bd < maxPitchedSpan;
+    const wantsPitched =
       effectiveMinH <= 0.3 &&
       isSimpleFootprint &&
       (profile.roofStyle === 'hip' ||
         profile.roofStyle === 'gable' ||
         profile.roofStyle === 'pyramidal' ||
-        profile.roofStyle === 'church')
-    ) {
-      const peakH =
-        profile.roofHeight ??
-        (profile.roofStyle === 'church'
-          ? Math.min(5.2, Math.min(bw, bd) * 0.28)
-          : profile.roofStyle === 'pyramidal'
-            ? Math.min(4.2, Math.min(bw, bd) * 0.34)
-            : Math.min(3.0, Math.min(bw, bd) * 0.22));
+        profile.roofStyle === 'church') &&
+      pointInRing(cx, cz, outer);
+    const peakH =
+      profile.roofHeight ??
+      (profile.roofStyle === 'church'
+        ? Math.min(5.2, Math.min(bw, bd) * 0.28)
+        : profile.roofStyle === 'pyramidal'
+          ? Math.min(4.2, Math.min(bw, bd) * 0.34)
+          : Math.min(3.0, Math.min(bw, bd) * 0.22));
+    if (wantsPitched && isBakedBuilding) topY = Math.max(Math.min(topY, groundY + 2.5), topY - peakH * 0.6);
+
+    // 2. Walls, with floors counted up from street level
+    if (isTownKind(profile.kind) && effectiveMinH <= 0.3 && b.rings.length === 1) {
+      const area = signedArea(outer);
+      const roles = outer.map((p, i): WallRole => {
+        const f = wallFrame(p, outer[(i + 1) % outer.length], area);
+        if (f.len < 1) return 'party';
+        const at = (d: number): [number, number] => [(f.left.x + f.right.x) / 2 + f.nx * d, (f.left.z + f.right.z) / 2 + f.nz * d];
+        const [tx, tz] = at(0.7);
+        for (const n of segsNear(sortedBuildings, tx, tz)) {
+          if (n === entry || tx < n.minX || tx > n.maxX || tz < n.minZ || tz > n.maxZ) continue;
+          if (pointInRing(tx, tz, n.b.rings[0])) return 'party';
+        }
+        const facesRoad = [2, 5, 8, 11].some((d) => isPointOnDrivableRoad(...at(d), roadClearanceSegs, 1.5));
+        return facesRoad ? 'front' : 'side';
+      });
+      if (!roles.includes('front')) {
+        // Off the mapped streets, the longest open wall is the likeliest front
+        let best = -1;
+        let bestLen = 0;
+        outer.forEach((p, i) => {
+          const len = Math.hypot(outer[(i + 1) % outer.length].x - p.x, outer[(i + 1) % outer.length].z - p.z);
+          if (roles[i] === 'side' && len > bestLen) {
+            best = i;
+            bestLen = len;
+          }
+        });
+        if (best >= 0) roles[best] = 'front';
+      }
+      pushTownWalls(bucket, profile.kind, outer, area, bottomY, groundY, topY, wallTint, hash, (i) => roles[i]);
+      if (profile.kind === 'commercial' && topY - groundY > 3) {
+        accentColor.setHex([0x9aa0a2, 0x7c5a48, 0x3f6b55, 0x8f3b30, 0x44627f][Math.floor(((hash * 31.3) % 1) * 5)]);
+        roles.forEach((role, i) => {
+          const f = wallFrame(outer[i], outer[(i + 1) % outer.length], area);
+          if (role !== 'front' || f.len < 2.5) return;
+          const outX = (f.left.x + f.right.x) / 2 + f.nx * 1.2;
+          const outZ = (f.left.z + f.right.z) / 2 + f.nz * 1.2;
+          if (isPointOnDrivableRoad(outX, outZ, roadClearanceSegs, 0.1)) return;
+          const floorM = (topY - groundY) / Math.max(1, Math.round((topY - groundY) / 3.2));
+          if (floorM < 3) return; // too low to walk under
+          pushCanopy(canopies, f, groundY + floorM * CANOPY_HEIGHT, 1.1, accentColor);
+        });
+      }
+    } else {
+      pushVerticalWalls(
+        bucket,
+        cleanRings,
+        bottomY,
+        topY,
+        groundY,
+        profile.uRepeatMeters,
+        profile.vRepeatMeters,
+        wallTint,
+        true,
+        WALL_FIT[profile.kind]
+      );
+    }
+
+    // 3. Roofs: ridged metal roofs with eaves, or concrete decks with parapets
+    if (wantsPitched) {
+      const eave = isBakedBuilding ? Math.min(0.5, Math.min(bw, bd) * 0.06) : 0;
+      const roofRing = eave > 0 ? insetRing(outer, cx, cz, 1 + (2 * eave) / Math.min(bw, bd)) : outer;
       const pitched =
         profile.roofStyle === 'pyramidal'
-          ? buildPyramidalRoof(outer, cx, cz, topY, peakH, roofColor)
-          : buildRidgedHipRoof(outer, cx, cz, topY, peakH, roofColor);
+          ? buildPyramidalRoof(roofRing, cx, cz, topY, peakH, roofColor)
+          : buildRidgedHipRoof(roofRing, cx, cz, topY, peakH, roofColor);
       if (pitched) {
         pitchedRoofGeos.push(pitched);
+        roofOwners.set(pitched, { ring: rawOuter, base: profile.roofColor });
         builtPitched = true;
       }
     }
@@ -3006,6 +3074,7 @@ function buildRealisticBuildings(
           nonIdx.setAttribute('color', new THREE.BufferAttribute(rCols, 3));
           nonIdx.setAttribute('uv', new THREE.BufferAttribute(rUvs, 2));
           flatRoofGeos.push(nonIdx);
+          roofOwners.set(nonIdx, { ring: rawOuter, base: profile.roofColor });
         } catch {
           // Ignore degenerate roof
         }
@@ -3092,10 +3161,30 @@ function buildRealisticBuildings(
     wallGeosByKind[kind] = finalizeWallBucket(buckets[kind]);
   }
 
+  const roofPatches: RoofPatch[] = [];
+  for (const [list, pitched] of [[flatRoofGeos, false], [pitchedRoofGeos, true]] as const) {
+    let start = 0;
+    for (const g of list) {
+      const count = g.attributes.position.count;
+      const owner = roofOwners.get(g);
+      if (owner) roofPatches.push({ ...owner, pitched, start, count });
+      start += count;
+    }
+  }
+
   let flatRoofGeo: THREE.BufferGeometry | null = null;
   if (flatRoofGeos.length > 0) {
     flatRoofGeo = mergeGeometries(flatRoofGeos, false);
     for (const g of flatRoofGeos) g.dispose();
+  }
+
+  if (canopies.positions.length > 0) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(canopies.positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(canopies.uvs, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(canopies.colors, 3));
+    geo.computeVertexNormals();
+    pitchedRoofGeos.push(geo);
   }
 
   let pitchedRoofGeo: THREE.BufferGeometry | null = null;
@@ -3104,7 +3193,7 @@ function buildRealisticBuildings(
     for (const g of pitchedRoofGeos) g.dispose();
   }
 
-  return { wallGeosByKind, flatRoofGeo, pitchedRoofGeo, beacons, waterTanks };
+  return { wallGeosByKind, flatRoofGeo, pitchedRoofGeo, roofPatches, beacons, waterTanks };
 }
 
 function prepareRoadPolyline(

@@ -1,8 +1,9 @@
 /** Turn a city snapshot into app tiles: node pipeline/bake.mjs pangasinan/dagupan */
 import fs from 'node:fs/promises';
 import { checkBuildingOverrides, pickHeight } from './lib/buildings.mjs';
-import { boundsOf, boundsOverlap, clipPolygon, tileBounds, tileKeyAt } from './lib/geo.mjs';
+import { boundsOf, boundsOverlap, clipPolygon, padBounds, pointInRing, tileBounds, tileKeyAt } from './lib/geo.mjs';
 import { checkOverrides, normalizeRoads, normalizeWater, outsideWater, roadsForTile, solveBridges } from './lib/normalize.mjs';
+import { placePoles } from './lib/poles.mjs';
 import { buildTerrain, readDem, setWaterLevels } from './lib/terrain.mjs';
 
 const FORMAT = 3;
@@ -10,8 +11,8 @@ const BUFFER_M = 60;
 const cityPath = process.argv[2] ?? 'pangasinan/dagupan';
 const dir = new URL(`../data/${cityPath}/`, import.meta.url);
 const read = async (f) => JSON.parse(await fs.readFile(new URL(f, dir), 'utf8'));
-const [city, overrides, rawRoads, rawWater, rawBuildings, buildingOverrides] = await Promise.all(
-  ['city.json', 'overrides/roads.json', 'raw/roads.json', 'raw/water.json', 'raw/buildings.json', 'overrides/buildings.json'].map(read)
+const [city, overrides, rawRoads, rawWater, rawBuildings, buildingOverrides, polesSeen] = await Promise.all(
+  ['city.json', 'overrides/roads.json', 'raw/roads.json', 'raw/water.json', 'raw/buildings.json', 'overrides/buildings.json', 'poles.json'].map(read)
 );
 const { zoom, tiles } = city;
 const top = tileBounds(zoom, tiles.minX, tiles.minY).north;
@@ -77,6 +78,29 @@ for (const b of rawBuildings.buildings) {
   buildingsByTile.get(key).push(b);
 }
 
+// Poles seen in photos, set beside their road. Each pole and wire goes to the tile holding it (wires: their middle).
+const WALL_GAP = [[0, 0], [3e-6, 0], [-3e-6, 0], [0, 3e-6], [0, -3e-6]]; // about 30 cm each way
+const polesByTile = new Map();
+const wiresByTile = new Map();
+const addTo = (map, key, item) => map.set(key, [...(map.get(key) ?? []), item]);
+const micro = (v) => Math.round(v * 1e6);
+for (const [name, seen] of Object.entries(polesSeen.roads)) {
+  const road = roads.filter((r) => r.name === name);
+  const near = padBounds(boundsOf(road.flatMap((r) => r.points)), 40);
+  const rings = rawBuildings.buildings.map((b) => ({ ring: b.rings[0], box: boundsOf(b.rings[0]) })).filter((b) => boundsOverlap(b.box, near));
+  const insideBuilding = (p) => rings.some(({ ring, box }) => p[0] >= box.west && p[0] <= box.east && p[1] >= box.south && p[1] <= box.north && pointInRing(p, ring));
+  const wet = water.polygons.filter((w) => boundsOverlap(w.bounds, near));
+  const inWater = (p) => wet.some((w) => pointInRing(p, w.rings[0]) && !w.rings.slice(1).some((hole) => pointInRing(p, hole)));
+  const set = placePoles(seen.map(([lng, lat, photos]) => ({ p: [lng, lat], photos })), road, roads, { isFree: (p) => !inWater(p) && WALL_GAP.every(([dx, dy]) => !insideBuilding([p[0] + dx, p[1] + dy])) });
+  for (const { at, tall, u, estimated } of set.poles) {
+    addTo(polesByTile, tileKeyAt(...at, zoom), [...at.map(micro), tall ? 1 : 0, Math.round((Math.atan2(u[1], u[0]) * 180) / Math.PI), ...(estimated ? [1] : [])]);
+  }
+  for (const { a, b, power } of set.wires) {
+    addTo(wiresByTile, tileKeyAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, zoom), [...a.map(micro), ...b.map(micro), power ? 1 : 0]);
+  }
+  console.log(`poles ${name}: ${seen.length} seen, ${set.poles.length} placed (${set.poles.filter((p) => p.tall).length} tall, ${set.estimated} estimated), left out: ${set.onBridge} on bridges, ${set.unsure} with an unclear side and ${set.dropped} with no free spot; ${set.wires.length} wire spans`);
+}
+
 const outDir = new URL(`../public/cities/${city.id}/`, import.meta.url);
 await fs.rm(outDir, { recursive: true, force: true });
 await fs.mkdir(new URL('tiles/', outDir), { recursive: true });
@@ -94,6 +118,9 @@ for (let x = tiles.minX; x <= tiles.maxX; x++) {
       waterways: streams.filter((s) => s.points.some(([lng, lat]) => lng >= b.west && lng < b.east && lat >= b.south && lat < b.north))
         .map((s) => ({ kind: s.kind, name: s.name, points: q(s.points) })),
     };
+    const key = `${zoom}/${x}/${y}`;
+    if (polesByTile.has(key)) tile.poles = polesByTile.get(key);
+    if (wiresByTile.has(key)) tile.wires = wiresByTile.get(key);
     const json = JSON.stringify(tile);
     bytes += json.length;
     keys.push(`${zoom}/${x}/${y}`);

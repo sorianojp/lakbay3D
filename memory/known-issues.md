@@ -27,3 +27,8 @@
 - **2026-12-21:** Fixed `#solar-slider` focus outline overlapping `#solar-readout`.
 - **2026-12-22:** Fixed acute Y-fork gore sidewalk collisions, degree-2 bend/width-taper V-notches, lane markings slicing through zebra crosswalks, and Yellow Box Junction corners poking over curved curbs.
 - **2026-12-21:** Fixed OpenFreeMap MVT MultiPolygon building batching (split by winding order + skip `hide_3d: true`) and all 17 QA audit items (mobile touch controls, pause/audio suspend, sticky keys, persistence, GPU disposal, teleport race guard).
+
+## Street poles
+- Only on Perez Boulevard, Tapuac Road and MacArthur Highway. Position along the road is good to a few meters; the distance from the road edge is approximate.
+- Not known from the detections, so typical values are used: pole height (10 m and 7.5 m), which poles carry power lines, wire count and sag. No transformers, lamps on poles, wires across the street or drops to buildings.
+- Poles beside bridges are left out. Invented palms and streetlights can stand close to a pole.

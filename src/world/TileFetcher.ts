@@ -5,6 +5,7 @@ import { LocalProjection } from '../geo/projection';
 import { clipTileToProvince, provinceCoverage } from '../regions/pangasinan/clip';
 import { BAKED_CITIES } from '../regions/pangasinan/registry';
 import { BakedCityTiles, applyBakedTile } from './BakedCityTiles';
+import type { PoleWire, StreetPole } from './StreetPoles';
 
 export interface ParsedPolygon {
   rings: Array<Array<{ x: number; z: number }>>;
@@ -67,6 +68,9 @@ export interface ParsedTileData {
   landuseZones: ParsedLanduseZone[];
   pois: ParsedPOI[];
   places: ParsedPlaceLabel[];
+  /** Power and telecom poles, only where a baked city has them */
+  poles?: StreetPole[];
+  poleWires?: PoleWire[];
   /** Set only on tiles the province line crosses: the polygons that lie inside it */
   provinceLand?: Array<Array<Array<{ x: number; z: number }>>>;
 }

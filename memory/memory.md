@@ -30,6 +30,8 @@
   - `src/world/TileBuilder.ts` — Merged-geometry buildings (flat/ridged-hip/gabled/pyramidal roofs, cornices, rooftop tanks/beacons), unified road-graph meshes, multi-level Skyways/bridges with hammerhead piers, instanced trees/streetlights/bollards/signs/cat's-eyes.
   - `src/world/Facades.ts` — Shop and house walls drawn from one image sheet: whole floors and window bays, shopfronts on street sides, plain walls between touching buildings, and canopies.
   - `pipeline/mapillary.mjs` — Counts Mapillary street photos downtown. Needs `MAPILLARY_TOKEN` in `.env.local` (gitignored; never give it a `VITE_` prefix).
+  - `src/world/StreetPoles.ts` — Power and telecom poles with hanging wires, from the baked tiles.
+  - `pipeline/poles.mjs`, `pipeline/lib/poles.mjs` — `npm run city:poles` gets pole positions from Mapillary (needs the token) into `data/<city>/poles.json`; `city:bake` places them.
   - `src/world/BuildingSigns.ts` — Real building names in plain lettering, one shared picture per tile.
   - `src/regions/pangasinan/dagupan/universityOfLuzon.ts` — University of Luzon entrance and brown/yellow panel, added in front of its normal walls.
   - `src/regions/pangasinan/dagupan/cathedral.ts` — Hand-made cathedral model, chosen by `model` in `overrides/buildings.json`.

@@ -9,6 +9,7 @@ import { BuildingKind, classifyBuilding, parseHexColor } from './BuildingClassif
 import { ProjectedOverpassData } from './OverpassEnricher';
 import { buildBankWalls, buildCutFace, buildLandMask, buildWaterSurface, findBankEdges } from './LevelWater';
 import { pointInPolygon, signedArea } from '../geo/polygon';
+import { buildStreetPoles } from './StreetPoles';
 import { RoofPatch, colorRoofsFromPhoto } from './RoofColors';
 import { CANOPY_HEIGHT, ConfirmedFacade, FACADE_STYLES, WallRole, balconies, pushCanopy, pushShutters, pushTownWalls, wallFrame } from './Facades';
 import { provinceEdges } from '../regions/pangasinan/clip';
@@ -1496,6 +1497,12 @@ export function buildTileMesh(
     group.add(signMesh);
     geometriesToDispose.push(signMesh.geometry);
     materialsToDispose.push(signMesh.material as THREE.Material);
+  }
+
+  if (data.poles?.length || data.poleWires?.length) {
+    const { objects, wireGeometries } = buildStreetPoles(data.poles ?? [], data.poleWires ?? [], getY);
+    group.add(...objects);
+    geometriesToDispose.push(...wireGeometries);
   }
 
   // 5. Build Aligned Mitered Main Roads, Elevated Skyways (with Viaduct Underdecks & Piers), & Street Props

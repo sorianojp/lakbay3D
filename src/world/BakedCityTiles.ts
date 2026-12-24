@@ -59,6 +59,11 @@ export interface BakedTile {
   roads: BakedRoad[];
   water: Array<{ kind: string; name?: string; level: number; rings: number[][] }>;
   waterways: Array<{ kind: string; name?: string; points: number[] }>;
+  /** Longitude and latitude in millionths of a degree, 1 if tall, road direction in degrees (0 = east, 90 = north), then 1 if
+   *  it is an estimate rather than a pole seen in photos */
+  poles?: Array<[number, number, 0 | 1, number, 1?]>;
+  /** Both ends in millionths of a degree, 1 for power lines */
+  wires?: Array<[number, number, number, number, 0 | 1]>;
 }
 
 export interface CityManifest {
@@ -170,4 +175,13 @@ export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projectio
     ...baked.water.map((w) => ({ rings: orientRings(w.rings.map(toLocal)), props: { class: w.kind, name: w.name, level: w.level } })),
   ];
   data.waterways = baked.waterways.map((w) => ({ points: toLocal(w.points), props: { class: w.kind, name: w.name } }));
+  data.poles = baked.poles?.map(([lng, lat, tall, deg]) => {
+    const angle = (deg * Math.PI) / 180;
+    return { ...projection.latLngToLocal(lat / 1e6, lng / 1e6), tall: tall === 1, dir: { x: Math.cos(angle), z: -Math.sin(angle) } };
+  });
+  data.poleWires = baked.wires?.map(([aLng, aLat, bLng, bLat, power]) => ({
+    a: projection.latLngToLocal(aLat / 1e6, aLng / 1e6),
+    b: projection.latLngToLocal(bLat / 1e6, bLng / 1e6),
+    power: power === 1,
+  }));
 }

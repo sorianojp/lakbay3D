@@ -82,3 +82,8 @@
 
 ## 2026-12-24 — Real Names in Plain Lettering
 - **Why:** names make streets recognizable, but logos are other companies' artwork. Signs use one plain font with the real colors. Only names fully readable in a photo are recorded. `signFrom` (photo position) picks the wall, because the longest road-facing wall was often the wrong one.
+
+## 2026-12-24 — Poles from Photo Detections
+- Positions come from Mapillary's automatic pole detections (seen in 5+ photos, duplicates within 3 m merged), kept in `poles.json` so the bake needs no token.
+- Photo cars drove each road one way only, so the sideways error cannot be found by averaging two directions. The two rows of poles are lined up with the road edges instead (checked on held-out poles: closer on all three roads, but only modestly).
+- Poles are then set at the road edge. Those within 1.5 m of the center line are left out, because their side is a guess. Estimated poles fill only stretches with no detections and carry a fifth value of 1 in the tiles.

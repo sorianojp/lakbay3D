@@ -10,6 +10,7 @@
     "preview": "vite preview --port 4173",
     "city:fetch": "node pipeline/fetch.mjs pangasinan/dagupan",
     "province:fetch": "node pipeline/boundary.mjs",
+    "city:poles": "node --env-file=.env.local pipeline/poles.mjs pangasinan/dagupan",
     "city:bake": "node pipeline/bake.mjs pangasinan/dagupan",
     "test": "node --test pipeline/lib/lib.test.mjs"
   },

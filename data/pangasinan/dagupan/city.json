@@ -8,6 +8,7 @@
   "elevation": { "demTiles": ["N16E120"], "cellsPerTile": 96, "tidalLevelM": 0, "tidalLevelSource": "estimated" },
   "buildings": { "utmZone": 51, "heightTile": "33", "heightYear": 2023, "minCount": 50000 },
   "requiredBridges": ["Magsaysay Bridge", "Quintos Bridge", "Dawel Bridge", "Tanap Bridge", "Tambac Bridge", "Pantal Bridge № 1"],
+  "poleRoads": ["Perez Boulevard", "Tapuac Road", "MacArthur Highway"],
   "minRoads": 2000,
   "minWaterPolygons": 80
 }

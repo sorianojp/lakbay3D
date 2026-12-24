@@ -6,6 +6,7 @@ import { toUtm } from './utm.mjs';
 import { checkOverrides, normalizeRoads, normalizeWater, outsideWater, roadsForTile, solveBridges } from './normalize.mjs';
 
 import { parseDirectory } from './remote-zip.mjs';
+import { alignPoles, mergePoles, placePoles } from './poles.mjs';
 import { fillGaps, sampleDem, setWaterLevels } from './terrain.mjs';
 
 const way = (id, nodes, pts, tags) => ({ type: 'way', id, nodes, tags, geometry: pts.map(([lon, lat]) => ({ lon, lat })) });
@@ -176,4 +177,27 @@ test('lines the height grid up with the outlines', () => {
   sampleHeights(buildings, grid);
   assert.ok(buildings.every((b) => b.sampledHeight === 9));
   assert.equal(findShift(rings, { ...grid, presence: new Float32Array(width * height) }), undefined);
+});
+
+test('poles seen off to one side are moved back to the road edges', () => {
+  const road = [{ id: 1, width: 10, points: [[120.33, 16.04], [120.34, 16.04]] }];
+  const kx = 111320 * Math.cos((16.04 * Math.PI) / 180);
+  const at = (x, y) => [120.33 + x / kx, 16.04 + y / 110650];
+  // Two rows 6 m from the center, all photographed 3 m too far north
+  const poles = Array.from({ length: 24 }, (_, i) => ({ p: at(20 + i * 20, (i % 2 ? 6 : -6) + 3), photos: 9 }));
+  const aligned = alignPoles(poles, road);
+  assert.ok(aligned.every((p, i) => Math.abs((p.p[1] - 16.04) * 110650 - (i % 2 ? 6 : -6)) < 0.3));
+  assert.equal(mergePoles([...aligned, { ...aligned[0], photos: 2 }], 3).length, 24);
+
+  const cross = { id: 2, width: 8, points: [at(20, -50), at(20, 50)] };
+  const set = placePoles([...aligned, { p: at(300, 0.5), photos: 9 }], road, [...road, cross]);
+  assert.equal(set.unsure, 1);
+  // Poles were seen along the first 480 m; the last 590 m or so gets estimated ones
+  const seen = set.poles.filter((p) => !p.estimated);
+  assert.equal(seen.length, 24);
+  assert.ok(set.estimated >= 15 && set.estimated <= 22, `${set.estimated} estimated`);
+  assert.equal(placePoles(aligned, [{ ...road[0], group: {} }], road).poles.length, 0, 'none beside a bridge');
+  assert.ok(set.poles.every((p) => Math.abs((p.at[1] - 16.04) * 110650) > 5.4), 'none stands on its road');
+  assert.ok(set.poles.every((p) => Math.abs((p.at[0] - 120.33) * kx - 20) > 4.3), 'none stands on the side street');
+  assert.ok(set.wires.length > 20 && set.wires.every((w) => Math.sign(w.a[1] - 16.04) === Math.sign(w.b[1] - 16.04)), 'wires stay on one side');
 });

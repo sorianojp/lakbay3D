@@ -19,6 +19,11 @@ export interface RawGraphRoad {
   hasTrafficLight: boolean;
   centerStyle: 'double_yellow' | 'dashed_white' | 'none';
   multiLane: boolean;
+  /**
+   * Set on the first stretch of a bridge that lands on ground roads at pts[0]. It takes part in solving that
+   * junction as an ordinary arm, but never crosses other roads and is not drawn as a ground road.
+   */
+  isBridgeStub?: boolean;
 }
 
 export interface RoadNode {
@@ -86,6 +91,9 @@ export interface SolvedRoadGraph {
   }>;
 }
 
+/** Endpoints closer than this (meters) share one node; small enough to keep divided carriageways separate */
+const NODE_SNAP = 1.6;
+
 function segIntersectParams(
   ax: number, az: number, bx: number, bz: number,
   cx: number, cz: number, dx: number, dz: number
@@ -100,7 +108,8 @@ function segIntersectParams(
   const qpz = cz - az;
   const t = (qpx * sz - qpz * sx) / denom;
   const u = (qpx * rz - qpz * rx) / denom;
-  if (t > 0.015 && t < 0.985 && u > 0.015 && u < 0.985) {
+  // Inclusive ends: OSM roads normally cross at a SHARED vertex (t or u exactly 0 or 1)
+  if (t >= -1e-6 && t <= 1 + 1e-6 && u >= -1e-6 && u <= 1 + 1e-6) {
     return { t, u, x: ax + rx * t, z: az + rz * t };
   }
   return null;
@@ -127,7 +136,7 @@ function polylineLength(pts: GraphPoint[]): number {
   return len;
 }
 
-function samplePointAtDist(pts: GraphPoint[], dist: number): { x: number; z: number; dirX: number; dirZ: number } {
+export function samplePointAtDist(pts: GraphPoint[], dist: number): { x: number; z: number; dirX: number; dirZ: number } {
   if (pts.length < 2) {
     return { x: pts[0]?.x ?? 0, z: pts[0]?.z ?? 0, dirX: 1, dirZ: 0 };
   }
@@ -158,7 +167,7 @@ function samplePointAtDist(pts: GraphPoint[], dist: number): { x: number; z: num
 
 function trimPolyline(pts: GraphPoint[], trimStart: number, trimEnd: number): GraphPoint[] {
   const total = polylineLength(pts);
-  if (total <= trimStart + trimEnd + 0.4) return [];
+  if (total <= trimStart + trimEnd + 0.02) return [];
 
   const startD = trimStart;
   const endD = total - trimEnd;
@@ -191,8 +200,12 @@ function trimPolyline(pts: GraphPoint[], trimStart: number, trimEnd: number): Gr
     const ex = a.x + dx * t1;
     const ez = a.z + dz * t1;
     const prev = out[out.length - 1];
-    if (Math.hypot(ex - prev.x, ez - prev.z) >= 0.2) {
+    if (Math.hypot(ex - prev.x, ez - prev.z) >= 0.2 || out.length === 1) {
       out.push({ x: ex, z: ez });
+    } else {
+      // Slide the previous vertex instead of dropping this one, so the ribbon always reaches its trim point
+      prev.x = ex;
+      prev.z = ez;
     }
 
     acc = segEnd;
@@ -226,15 +239,19 @@ export function buildSolvedRoadGraph(rawRoads: RawGraphRoad[]): SolvedRoadGraph 
     return { nodes: [], edges: [], junctionPolygons: [] };
   }
 
-  // 1. Collect per-road split parameters (from exact segment crossings + endpoint T-junctions)
-  const splitParams: Map<number, number[]>[] = rawRoads.map(() => new Map<number, number[]>());
-  const addSplit = (roadIdx: number, segIdx: number, t: number) => {
-    let arr = splitParams[roadIdx].get(segIdx);
-    if (!arr) {
-      arr = [];
-      splitParams[roadIdx].set(segIdx, arr);
+  // 1. Collect per-road split distances (from exact segment crossings + endpoint T-junctions)
+  const cumDists = rawRoads.map((r) => {
+    const cum = new Float64Array(r.pts.length);
+    for (let i = 1; i < r.pts.length; i++) {
+      cum[i] = cum[i - 1] + Math.hypot(r.pts[i].x - r.pts[i - 1].x, r.pts[i].z - r.pts[i - 1].z);
     }
-    arr.push(t);
+    return cum;
+  });
+  const splitDists: number[][] = rawRoads.map(() => []);
+  const teePoints: GraphPoint[] = [];
+  const addSplit = (roadIdx: number, segIdx: number, t: number) => {
+    const cum = cumDists[roadIdx];
+    splitDists[roadIdx].push(cum[segIdx] + (cum[segIdx + 1] - cum[segIdx]) * Math.max(0, Math.min(1, t)));
   };
 
   // Precompute road AABBs for fast spatial filtering
@@ -259,7 +276,9 @@ export function buildSolvedRoadGraph(rawRoads: RawGraphRoad[]): SolvedRoadGraph 
         continue;
       }
       const rj = rawRoads[j];
-      for (let si = 0; si < ri.pts.length - 1; si++) {
+      if (ri.isBridgeStub && rj.isBridgeStub) continue;
+      const canCross = !ri.isBridgeStub && !rj.isBridgeStub;
+      for (let si = 0; canCross && si < ri.pts.length - 1; si++) {
         const a = ri.pts[si];
         const b = ri.pts[si + 1];
         const sMinX = Math.min(a.x, b.x) - 1.8, sMaxX = Math.max(a.x, b.x) + 1.8;
@@ -287,7 +306,7 @@ export function buildSolvedRoadGraph(rawRoads: RawGraphRoad[]): SolvedRoadGraph 
       // Check T-junctions: endpoints of ri touching interior of rj, and vice versa
       const snapEndpointToRoad = (ep: GraphPoint, targetIdx: number) => {
         const target = rawRoads[targetIdx];
-        let bestDistSq = 1.7 * 1.7;
+        let bestDistSq = NODE_SNAP * NODE_SNAP;
         let bestSeg = -1;
         let bestT = 0;
         for (let s = 0; s < target.pts.length - 1; s++) {
@@ -296,8 +315,7 @@ export function buildSolvedRoadGraph(rawRoads: RawGraphRoad[]): SolvedRoadGraph 
           const abx = b.x - a.x, abz = b.z - a.z;
           const lenSq = abx * abx + abz * abz;
           if (lenSq < 1e-4) continue;
-          const t = ((ep.x - a.x) * abx + (ep.z - a.z) * abz) / lenSq;
-          if (t <= 0.03 || t >= 0.97) continue;
+          const t = Math.max(0, Math.min(1, ((ep.x - a.x) * abx + (ep.z - a.z) * abz) / lenSq));
           const px = a.x + abx * t;
           const pz = a.z + abz * t;
           const d2 = (ep.x - px) * (ep.x - px) + (ep.z - pz) * (ep.z - pz);
@@ -308,20 +326,30 @@ export function buildSolvedRoadGraph(rawRoads: RawGraphRoad[]): SolvedRoadGraph 
           }
         }
         if (bestSeg >= 0) {
+          const cum = cumDists[targetIdx];
+          const dist = cum[bestSeg] + (cum[bestSeg + 1] - cum[bestSeg]) * bestT;
+          // Touching the target's own end is a plain end-to-end join, handled by node clustering
+          if (dist < NODE_SNAP || cum[cum.length - 1] - dist < NODE_SNAP) return;
+          const a = target.pts[bestSeg];
+          const b = target.pts[bestSeg + 1];
+          teePoints.push({ x: a.x + (b.x - a.x) * bestT, z: a.z + (b.z - a.z) * bestT });
           addSplit(targetIdx, bestSeg, bestT);
         }
       };
 
-      snapEndpointToRoad(ri.pts[0], j);
-      snapEndpointToRoad(ri.pts[ri.pts.length - 1], j);
-      snapEndpointToRoad(rj.pts[0], i);
-      snapEndpointToRoad(rj.pts[rj.pts.length - 1], i);
+      if (!rj.isBridgeStub) {
+        snapEndpointToRoad(ri.pts[0], j);
+        if (!ri.isBridgeStub) snapEndpointToRoad(ri.pts[ri.pts.length - 1], j);
+      }
+      if (!ri.isBridgeStub) {
+        snapEndpointToRoad(rj.pts[0], i);
+        if (!rj.isBridgeStub) snapEndpointToRoad(rj.pts[rj.pts.length - 1], i);
+      }
     }
   }
 
   // 2. Materialize split polylines & cluster vertices into spatial RoadNodes (1.6m snap keeps divided lanes separate!)
   const nodes: RoadNode[] = [];
-  const NODE_SNAP = 1.6;
   const GRID_CELL = 3.5;
   const nodeGrid = new Map<string, number[]>();
 
@@ -346,7 +374,10 @@ export function buildSolvedRoadGraph(rawRoads: RawGraphRoad[]): SolvedRoadGraph 
       }
     }
     if (bestId >= 0) return bestId;
+    return createNode(x, z, true);
+  };
 
+  const createNode = (x: number, z: number, joinable: boolean): number => {
     const id = nodes.length;
     nodes.push({
       id,
@@ -358,7 +389,8 @@ export function buildSolvedRoadGraph(rawRoads: RawGraphRoad[]): SolvedRoadGraph 
       minSweepRad: Math.PI,
       inscribedRadius: 0,
     });
-    const key = `${gx},${gz}`;
+    if (!joinable) return id;
+    const key = `${Math.floor(x / GRID_CELL)},${Math.floor(z / GRID_CELL)}`;
     let bucket = nodeGrid.get(key);
     if (!bucket) {
       bucket = [];
@@ -368,44 +400,52 @@ export function buildSolvedRoadGraph(rawRoads: RawGraphRoad[]): SolvedRoadGraph 
     return id;
   };
 
+  // Seed T-junction nodes on the through road first, so side roads bend to meet it (never the reverse)
+  for (const p of teePoints) getOrCreateNode(p.x, p.z);
+
   // Register all split sub-polylines as canonical graph edges
   const edges: RoadGraphEdge[] = [];
 
   for (let rIdx = 0; rIdx < rawRoads.length; rIdx++) {
     const road = rawRoads[rIdx];
-    const splits = splitParams[rIdx];
+    const cum = cumDists[rIdx];
+    const roadLen = cum[cum.length - 1];
+
+    // Merge near-duplicate splits (a shared vertex is reported once per touching segment)
+    const cuts: number[] = [];
+    for (const d of splitDists[rIdx].sort((u, v) => u - v)) {
+      if (d < 0.75 || roadLen - d < 0.75) continue;
+      if (cuts.length > 0 && d - cuts[cuts.length - 1] < 0.75) continue;
+      cuts.push(d);
+    }
 
     const subPolys: GraphPoint[][] = [];
     let currentPoly: GraphPoint[] = [{ x: road.pts[0].x, z: road.pts[0].z }];
-
+    let cutIdx = 0;
     for (let s = 0; s < road.pts.length - 1; s++) {
       const a = road.pts[s];
       const b = road.pts[s + 1];
-      const ts = splits.get(s);
-      if (ts && ts.length > 0) {
-        ts.sort((u, v) => u - v);
-        let lastT = 0;
-        for (const t of ts) {
-          if (t - lastT < 0.012) continue;
-          lastT = t;
-          const sx = a.x + (b.x - a.x) * t;
-          const sz = a.z + (b.z - a.z) * t;
-          currentPoly.push({ x: sx, z: sz });
-          if (polylineLength(currentPoly) >= 0.75) {
-            subPolys.push(currentPoly);
-          }
-          currentPoly = [{ x: sx, z: sz }];
-        }
+      const segLen = cum[s + 1] - cum[s];
+      while (cutIdx < cuts.length && cuts[cutIdx] <= cum[s + 1]) {
+        const t = segLen > 1e-6 ? (cuts[cutIdx] - cum[s]) / segLen : 0;
+        const cut = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+        const prev = currentPoly[currentPoly.length - 1];
+        if (currentPoly.length > 1 && Math.hypot(cut.x - prev.x, cut.z - prev.z) < 0.05) currentPoly.pop();
+        currentPoly.push(cut);
+        subPolys.push(currentPoly);
+        currentPoly = [{ x: cut.x, z: cut.z }];
+        cutIdx++;
       }
-      currentPoly.push({ x: b.x, z: b.z });
+      const prev = currentPoly[currentPoly.length - 1];
+      if (Math.hypot(b.x - prev.x, b.z - prev.z) >= 0.05) currentPoly.push({ x: b.x, z: b.z });
     }
-    if (polylineLength(currentPoly) >= 0.75) {
-      subPolys.push(currentPoly);
-    }
+    if (currentPoly.length >= 2) subPolys.push(currentPoly);
 
     for (const poly of subPolys) {
       const startNodeId = getOrCreateNode(poly[0].x, poly[0].z);
-      const endNodeId = getOrCreateNode(poly[poly.length - 1].x, poly[poly.length - 1].z);
+      const tail = poly[poly.length - 1];
+      // A stub's far end is mid-deck, so nothing on the ground may join it
+      const endNodeId = road.isBridgeStub ? createNode(tail.x, tail.z, false) : getOrCreateNode(tail.x, tail.z);
       if (startNodeId === endNodeId && polylineLength(poly) < 10) continue;
 
       poly[0] = { x: nodes[startNodeId].x, z: nodes[startNodeId].z };

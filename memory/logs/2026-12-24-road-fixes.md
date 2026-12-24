@@ -1,0 +1,11 @@
+# Road Geometry Fixes
+- **Date:** 2026-12-24
+- **Who:** Claude
+- **Done:**
+  - Junctions: crossings and T-junctions on a shared OSM vertex are now connected (they were skipped, leaving overlapping roads and sidewalk spikes). Shared vertices are pinned during corner smoothing.
+  - Tile borders: each stretch of road is drawn by exactly one tile (the ~37 m MVT buffer used to be drawn twice).
+  - Bridges: decks meet the ground at every landing. A connected deck with no road beneath it is a low bridge (max 1.45 m); flyovers ramp down. Landings join the junction solve as arms.
+  - Paint: bridge markings follow sloped decks; no lane fragments on short links inside junction clusters; crosswalks no longer depend on the first segment's length.
+- **Files:** `src/world/RoadGraph.ts`, `src/world/TileBuilder.ts`
+- **Tests / Build:** `npm run build` passes. Compared before/after on real tiles with a headless-Chrome harness (not in the repo), Overpass disabled. Drawn-twice road area: Dagupan 23,740 -> 1,066 m2, Urdaneta 12,393 -> 133, Lingayen 4,914 -> 1, Baguio 18,969 -> 2,818, Cebu 40,563 -> 2,655, BGC 40,487 -> 7,429. No bridge landing has a vertical step over 0.3 m.
+- **Next steps:** see the open road items in `memory/known-issues.md`.

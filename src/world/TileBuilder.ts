@@ -5,7 +5,7 @@ import { LocalProjection } from '../geo/projection';
 import { BuildingKind, classifyBuilding } from './BuildingClassifier';
 import { ProjectedOverpassData } from './OverpassEnricher';
 import { FacadeMaterialSet } from './ProceduralTextures';
-import { RawGraphRoad, buildSolvedRoadGraph } from './RoadGraph';
+import { RawGraphRoad, SolvedRoadGraph, buildSolvedRoadGraph, samplePointAtDist } from './RoadGraph';
 import { TerrainElevation } from './TerrainElevation';
 import {
   ParsedLanduseZone,
@@ -566,6 +566,294 @@ interface PreparedMainRoad {
   ptY: Float64Array;
   cumDist: Float64Array;
   totalLen: number;
+  /** Elevated roads only: deck drawn between these distances; the rest is covered by the ground junction */
+  deckStart: number;
+  deckEnd: number;
+}
+
+function isElevatedRoad(road: PreparedMainRoad): boolean {
+  return road.isSkyway || road.isBridge || road.baseLift >= 0.5;
+}
+
+function toGraphRoad(road: PreparedMainRoad): RawGraphRoad {
+  return {
+    roadId: road.roadId,
+    cls: road.cls,
+    isOneWay: road.isOneWay,
+    isRamp: road.isRamp,
+    width: road.width,
+    halfW: road.halfW,
+    sidewalkW: road.sidewalkW,
+    pts: road.pts,
+    tint: road.style.tint,
+    hasSidewalk: road.sidewalkW > 0,
+    hasLamps: road.style.hasLamps,
+    hasCrosswalk: road.style.hasCrosswalk,
+    hasTrafficLight: road.style.hasTrafficLight,
+    centerStyle: road.style.centerStyle,
+    multiLane: road.style.multiLane,
+  };
+}
+
+/** Deck height of a plain river/creek bridge, and of a flyover that lands within the same tile */
+const LOW_BRIDGE_LIFT_M = 1.45;
+const FLYOVER_LIFT_M = 6.3;
+/** Longest approach ramp, about 9% average grade up to Skyway height */
+const MAX_RAMP_M = 95;
+const JOIN_M = 1.6;
+
+/** Where an elevated road's end (0 = first point, 1 = last point) comes down onto the ground network */
+interface Landing {
+  road: PreparedMainRoad;
+  end: 0 | 1;
+  /** Length of ground junction to clear before the deck starts to climb */
+  trim: number;
+}
+
+const endPoint = (road: PreparedMainRoad, end: number) => road.pts[end === 0 ? 0 : road.pts.length - 1];
+
+function distToPolyline(p: { x: number; z: number }, pts: Array<{ x: number; z: number }>): number {
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    best = Math.min(best, closestPointOnSegment(p.x, p.z, pts[i].x, pts[i].z, pts[i + 1].x, pts[i + 1].z).distSq);
+  }
+  return Math.sqrt(best);
+}
+
+function findLandings(prepared: PreparedMainRoad[]): Landing[] {
+  const ground = prepared.filter((r) => !isElevatedRoad(r));
+  const elevated = prepared.filter(isElevatedRoad);
+  const landings: Landing[] = [];
+  const near = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z) < JOIN_M;
+  for (const road of elevated) {
+    for (const end of [0, 1] as const) {
+      const p = endPoint(road, end);
+      const meetsGroundEnd = ground.some((g) => near(p, endPoint(g, 0)) || near(p, endPoint(g, 1)));
+      const deckContinues = elevated.some((e) => e !== road && (near(p, endPoint(e, 0)) || near(p, endPoint(e, 1))));
+      if (meetsGroundEnd || (!deckContinues && ground.some((g) => distToPolyline(p, g.pts) < JOIN_M))) {
+        landings.push({ road, end, trim: 0 });
+      }
+    }
+  }
+  return landings;
+}
+
+/** Distances along `road` where its centerline passes over or under any road in `others` */
+function crossingDistances(road: PreparedMainRoad, others: PreparedMainRoad[]): number[] {
+  const out: number[] = [];
+  for (const other of others) {
+    for (let i = 0; i < road.pts.length - 1; i++) {
+      const a = road.pts[i], b = road.pts[i + 1];
+      for (let k = 0; k < other.pts.length - 1; k++) {
+        const q = other.pts[k], r = other.pts[k + 1];
+        const d1x = b.x - a.x, d1z = b.z - a.z, d2x = r.x - q.x, d2z = r.z - q.z;
+        const denom = d1x * d2z - d1z * d2x;
+        if (Math.abs(denom) < 1e-6) continue;
+        const t = ((q.x - a.x) * d2z - (q.z - a.z) * d2x) / denom;
+        const u = ((q.x - a.x) * d1z - (q.z - a.z) * d1x) / denom;
+        if (t >= 0 && t <= 1 && u >= 0 && u <= 1) out.push(road.cumDist[i] + (road.cumDist[i + 1] - road.cumDist[i]) * t);
+      }
+    }
+    // A viaduct running lengthwise above a ground road never crosses its centerline
+    for (let i = 0; i < road.pts.length; i++) {
+      if (distToPolyline(road.pts[i], other.pts) < other.halfW * 0.6) out.push(road.cumDist[i]);
+    }
+  }
+  return out;
+}
+
+/**
+ * Set deck heights for elevated through roads (ramps are handled separately).
+ * OSM tags nearly every bridge `layer=1`, so the tag alone cannot tell a creek bridge from a Skyway:
+ * a connected deck that lands on ground roads and has no road beneath it is a plain low bridge.
+ * Decks climb smoothly away from each landing, and heights stay continuous across joined deck pieces.
+ */
+function computeDeckLifts(prepared: PreparedMainRoad[], landings: Landing[], tileFrac: TileFrac): void {
+  const decks = prepared.filter((r) => isElevatedRoad(r) && !r.isRamp);
+  const deckLandings = landings.filter((l) => !l.road.isRamp);
+  const seen = new Set<PreparedMainRoad>();
+  const joined = (road: PreparedMainRoad, end: number) => {
+    const p = endPoint(road, end);
+    const out: Array<{ road: PreparedMainRoad; end: 0 | 1 }> = [];
+    for (const other of decks) {
+      if (other === road) continue;
+      for (const oe of [0, 1] as const) {
+        const q = endPoint(other, oe);
+        if (Math.hypot(p.x - q.x, p.z - q.z) < JOIN_M) out.push({ road: other, end: oe });
+      }
+    }
+    return out;
+  };
+
+  for (const seed of decks) {
+    if (seen.has(seed)) continue;
+    const group: PreparedMainRoad[] = [seed];
+    seen.add(seed);
+    for (let i = 0; i < group.length; i++) {
+      for (const end of [0, 1]) {
+        for (const j of joined(group[i], end)) {
+          if (!seen.has(j.road)) {
+            seen.add(j.road);
+            group.push(j.road);
+          }
+        }
+      }
+    }
+
+    for (const road of group) road.lifts.fill(road.baseLift);
+    const groupLandings = deckLandings.filter((l) => group.includes(l.road));
+    if (groupLandings.length === 0) continue;
+
+    const others = prepared.filter((r) => !group.includes(r));
+    const landingEnds = new Map<PreparedMainRoad, number[]>();
+    for (const l of groupLandings) {
+      landingEnds.set(l.road, [...(landingEnds.get(l.road) ?? []), l.end === 0 ? 0 : l.road.totalLen]);
+    }
+    const crossings = new Map<PreparedMainRoad, number[]>();
+    let hasCrossing = false;
+    let groupLen = 0;
+    let isClipped = false;
+    for (const road of group) {
+      groupLen += road.totalLen;
+      isClipped ||= [0, 1].some((e) => !tileOwnsPoint(endPoint(road, e).x, endPoint(road, e).z, tileFrac));
+      // Roads met right at a landing share that junction; they do not pass underneath
+      const ds = crossingDistances(road, others).filter((d) =>
+        (landingEnds.get(road) ?? []).every((e) => Math.abs(d - e) > Math.min(12, road.totalLen * 0.3))
+      );
+      crossings.set(road, ds);
+      hasCrossing ||= ds.length > 0;
+    }
+
+    for (const road of group) {
+      if (!hasCrossing) {
+        road.isSkyway = false;
+        road.isBridge = true;
+        road.baseLift = Math.min(LOW_BRIDGE_LIFT_M, groupLen * 0.035);
+      } else if (!isClipped) {
+        road.baseLift = Math.min(road.baseLift, FLYOVER_LIFT_M);
+      }
+      road.lifts.fill(road.baseLift);
+    }
+
+    for (const landing of groupLandings) {
+      // Shortest distance along the deck from this landing to both ends of every road in the group
+      const dist = new Map(group.map((r) => [r, [Infinity, Infinity]] as [PreparedMainRoad, number[]]));
+      const queue: Array<{ road: PreparedMainRoad; end: number; d: number }> = [{ road: landing.road, end: landing.end, d: 0 }];
+      while (queue.length > 0) {
+        const { road, end, d } = queue.shift()!;
+        const ds = dist.get(road)!;
+        if (d >= ds[end] - 1e-6) continue;
+        ds[end] = d;
+        queue.push({ road, end: 1 - end, d: d + road.totalLen });
+        for (const j of joined(road, end)) queue.push({ road: j.road, end: j.end, d });
+      }
+      const along = (road: PreparedMainRoad, s: number) => {
+        const ds = dist.get(road)!;
+        return Math.min(ds[0] + s, ds[1] + road.totalLen - s) - landing.trim;
+      };
+
+      let rampLen = hasCrossing ? MAX_RAMP_M : Math.min(18, groupLen * 0.45);
+      for (const [road, ds] of crossings) {
+        for (const s of ds) rampLen = Math.min(rampLen, Math.max(8, along(road, s) - 4));
+      }
+      for (const road of group) {
+        for (let i = 0; i < road.pts.length; i++) {
+          const t = Math.max(0, Math.min(1, along(road, road.cumDist[i]) / rampLen));
+          road.lifts[i] = Math.min(road.lifts[i], road.baseLift * t * t * (3 - 2 * t));
+        }
+      }
+    }
+  }
+}
+
+/** Solve the ground junction graph, with every bridge landing taking part as an arm of its junction */
+function solveGroundGraph(prepared: PreparedMainRoad[], landings: Landing[]): SolvedRoadGraph {
+  const raw = prepared.filter((r) => !isElevatedRoad(r)).map(toGraphRoad);
+  const stubs = landings.map((landing) => {
+    const { road, end } = landing;
+    const pts = end === 0 ? [...road.pts] : [...road.pts].reverse();
+    const stubLen = Math.min(60, road.totalLen * 0.9);
+    const out = [pts[0]];
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+      if (acc + l >= stubLen) {
+        const t = (stubLen - acc) / l;
+        out.push({ x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t, z: pts[i - 1].z + (pts[i].z - pts[i - 1].z) * t });
+        break;
+      }
+      acc += l;
+      out.push(pts[i]);
+    }
+    const stub: RawGraphRoad = { ...toGraphRoad(road), pts: out, sidewalkW: 0, hasSidewalk: false, isBridgeStub: true };
+    raw.push(stub);
+    return { landing, stub };
+  });
+  const graph = buildSolvedRoadGraph(raw);
+  for (const { landing, stub } of stubs) {
+    const edge = graph.edges.find((e) => e.source === stub);
+    landing.trim = edge?.trimStart ?? 0;
+    const { road, end, trim } = landing;
+    if (end === 0) road.deckStart = trim;
+    else road.deckEnd = road.totalLen - trim;
+  }
+  return graph;
+}
+
+/** Add a vertex at distance `d` along the road so the deck can start exactly at the junction edge */
+function insertVertexAt(road: PreparedMainRoad, d: number): void {
+  if (d <= 0.01 || d >= road.totalLen - 0.01) return;
+  let i = 0;
+  while (road.cumDist[i + 1] < d) i++;
+  if (d - road.cumDist[i] < 0.01 || road.cumDist[i + 1] - d < 0.01) return;
+  const t = (d - road.cumDist[i]) / (road.cumDist[i + 1] - road.cumDist[i]);
+  const a = road.pts[i], b = road.pts[i + 1];
+  road.pts.splice(i + 1, 0, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+  const cum = Array.from(road.cumDist);
+  cum.splice(i + 1, 0, d);
+  road.cumDist = Float64Array.from(cum);
+  road.lifts = new Float64Array(road.pts.length);
+  road.ptY = new Float64Array(road.pts.length);
+}
+
+/** Position of a local point inside the current tile: u and v are both in [0, 1) when the tile owns it */
+type TileFrac = (x: number, z: number) => { u: number; v: number };
+
+/**
+ * MVT tiles carry ~37 m of buffered road past each border. The buffer is needed to solve junctions near a
+ * border identically in both tiles, but each stretch of road must be DRAWN by exactly one tile.
+ */
+function tileOwnsPoint(x: number, z: number, tileFrac: TileFrac): boolean {
+  const { u, v } = tileFrac(x, z);
+  return u >= 0 && u < 1 && v >= 0 && v < 1;
+}
+
+/** Insert a vertex wherever a polyline crosses the tile border, so every segment has exactly one owner */
+function splitAtTileBorder(
+  pts: Array<{ x: number; z: number }>,
+  tileFrac: TileFrac
+): Array<{ x: number; z: number }> {
+  if (pts.length < 2) return pts;
+  const out = [pts[0]];
+  let fa = tileFrac(pts[0].x, pts[0].z);
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const fb = tileFrac(b.x, b.z);
+    const cuts: number[] = [];
+    for (const [p, q] of [[fa.u, fb.u], [fa.v, fb.v]]) {
+      for (const border of [0, 1]) {
+        if ((p < border) !== (q < border)) cuts.push((border - p) / (q - p));
+      }
+    }
+    cuts.sort((m, n) => m - n);
+    for (const t of cuts) {
+      if (t > 1e-6 && t < 1 - 1e-6) out.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+    }
+    out.push(b);
+    fa = fb;
+  }
+  return out;
 }
 
 /**
@@ -576,9 +864,21 @@ interface PreparedMainRoad {
 function prepareMainRoads(
   roads: ParsedLine[],
   getY: (x: number, z: number) => number,
-  overpass: ProjectedOverpassData | null
-): PreparedMainRoad[] {
+  overpass: ProjectedOverpassData | null,
+  tileFrac: TileFrac
+): { roads: PreparedMainRoad[]; graph: SolvedRoadGraph } {
   const prepared: PreparedMainRoad[] = [];
+
+  // Vertices shared by 2+ main roads are real junctions: corner smoothing must never cut them away
+  const vertexKey = (p: { x: number; z: number }) => `${Math.round(p.x * 10)},${Math.round(p.z * 10)}`;
+  const vertexUse = new Map<string, number>();
+  for (const road of roads) {
+    if (!MAIN_ROAD_CLASSES.has(String(road.props['class'] ?? ''))) continue;
+    for (const key of new Set(road.points.map(vertexKey))) {
+      vertexUse.set(key, (vertexUse.get(key) ?? 0) + 1);
+    }
+  }
+  const isSharedVertex = (p: { x: number; z: number }) => (vertexUse.get(vertexKey(p)) ?? 0) > 1;
 
   for (let roadId = 0; roadId < roads.length; roadId++) {
     const road = roads[roadId];
@@ -641,7 +941,7 @@ function prepareMainRoads(
     const halfW = width * 0.5;
     const sidewalkW = isSkyway || isBridge || isRamp ? 0 : style.sidewalkWidth;
 
-    const pts = prepareRoadPolyline(road.points, 10);
+    const pts = splitAtTileBorder(prepareRoadPolyline(road.points, rawLift > 0 ? 4 : 10, isSharedVertex), tileFrac);
     if (pts.length < 2) continue;
 
     const cumDist = new Float64Array(pts.length);
@@ -669,8 +969,18 @@ function prepareMainRoads(
       ptY: new Float64Array(pts.length),
       cumDist,
       totalLen,
+      deckStart: 0,
+      deckEnd: totalLen,
     });
   }
+
+  const landings = findLandings(prepared);
+  const graph = solveGroundGraph(prepared, landings);
+  for (const { road } of landings) {
+    insertVertexAt(road, road.deckStart);
+    insertVertexAt(road, road.deckEnd);
+  }
+  computeDeckLifts(prepared, landings, tileFrac);
 
   // Helper: find vertical lift of any non-ramp main road connecting near (x, z)
   const findConnectedLift = (
@@ -716,35 +1026,19 @@ function prepareMainRoads(
         startLift = 0;
         endLift = road.baseLift;
       }
+      for (const l of landings) {
+        if (l.road !== road) continue;
+        if (l.end === 0) startLift = 0;
+        else endLift = 0;
+      }
       for (let i = 0; i < n; i++) {
-        const t = road.totalLen > 0.1 ? road.cumDist[i] / road.totalLen : i / Math.max(1, n - 1);
+        const span = Math.max(0.1, road.deckEnd - road.deckStart);
+        const t = Math.max(0, Math.min(1, (road.cumDist[i] - road.deckStart) / span));
         const s = t * t * (3 - 2 * t);
         road.lifts[i] = startLift + (endLift - startLift) * s;
       }
-    } else if (road.isBridge && !road.isSkyway && road.baseLift > 0.2) {
-      const startConn = findConnectedLift(pts[0].x, pts[0].z, road.roadId, 0);
-      const endConn = findConnectedLift(pts[n - 1].x, pts[n - 1].z, road.roadId, 0);
-      const rampDist = Math.min(18, road.totalLen * 0.28);
-      for (let i = 0; i < n; i++) {
-        const dStart = road.cumDist[i];
-        const dEnd = road.totalLen - dStart;
-        let fStart = 1;
-        let fEnd = 1;
-        if (startConn.lift < 0.5 && rampDist > 1 && dStart < rampDist) {
-          const t = dStart / rampDist;
-          fStart = t * t * (3 - 2 * t);
-        }
-        if (endConn.lift < 0.5 && rampDist > 1 && dEnd < rampDist) {
-          const t = dEnd / rampDist;
-          fEnd = t * t * (3 - 2 * t);
-        }
-        road.lifts[i] = road.baseLift * Math.min(fStart, fEnd);
-      }
-    } else {
-      for (let i = 0; i < n; i++) {
-        road.lifts[i] = road.baseLift;
-      }
     }
+    // Every other elevated road got its lifts from computeDeckLifts(); ground roads stay at zero
 
     // Ground roads sample exact continuous DEM height so EVERY crossing road meets flush with zero steps!
     // Only elevated Skyways/bridges smooth their longitudinal deck grade.
@@ -768,7 +1062,7 @@ function prepareMainRoads(
     }
   }
 
-  return prepared;
+  return { roads: prepared, graph };
 }
 
 /** Build spatial list of MAIN road segments directly from PreparedMainRoad[] (1:1 parity with visual meshes!) */
@@ -978,7 +1272,16 @@ export function buildTileMesh(
   const getY = (x: number, z: number) => terrain.getLocalY(x, z, projection);
 
   // Prepare 1:1 Main Road polylines, widths, smooth curves & auto-connected ramp/bridge elevation profiles FIRST!
-  const preparedRoads = prepareMainRoads(data.roads, getY, overpass);
+  const tileCount = 1 << data.z;
+  const tileFrac: TileFrac = (x, z) => {
+    const { lat, lng } = projection.localToLatLng(x, z);
+    const mercY = Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI;
+    return {
+      u: ((lng + 180) / 360) * tileCount - data.x,
+      v: ((1 - mercY) / 2) * tileCount - data.y,
+    };
+  };
+  const { roads: preparedRoads, graph: solvedGraph } = prepareMainRoads(data.roads, getY, overpass, tileFrac);
   const roadClearanceSegs = collectDrivableRoadSegments(preparedRoads);
 
   // 1. REAL 1:1 Elevation 3D Terrain Mesh draped with Real Satellite World Imagery + Roadbed Carving!
@@ -1104,7 +1407,7 @@ export function buildTileMesh(
     bollards,
     catEyes,
     roadSigns,
-  } = buildAlignedRoads(preparedRoads, footprints, roadClearanceSegs, getY);
+  } = buildAlignedRoads(preparedRoads, solvedGraph, footprints, roadClearanceSegs, getY, tileFrac);
 
   if (roadGeo) {
     const mesh = new THREE.Mesh(roadGeo, materials.road);
@@ -1509,7 +1812,10 @@ export function buildTileMesh(
     group,
     data,
     colliders,
-    mainRoadSegs: roadClearanceSegs,
+    // Buffered segments stay internal: outside the tile, clipped bridges ramp down to a phantom deck
+    mainRoadSegs: roadClearanceSegs.filter((s) =>
+      tileOwnsPoint((s.ax + s.bx) * 0.5, (s.az + s.bz) * 0.5, tileFrac)
+    ),
     poiMeshes,
     dispose: () => {
       for (const geo of geometriesToDispose) {
@@ -2716,7 +3022,8 @@ function buildRealisticBuildings(
 
 function prepareRoadPolyline(
   rawPts: Array<{ x: number; z: number }>,
-  maxSegLen = 10
+  maxSegLen = 10,
+  isPinned: (p: { x: number; z: number }) => boolean = () => false
 ): Array<{ x: number; z: number }> {
   // 1. Deduplicate consecutive micro-steps
   const dedup: Array<{ x: number; z: number }> = [];
@@ -2745,7 +3052,7 @@ function prepareRoadPolyline(
       const dx2 = next.x - cur.x, dz2 = next.z - cur.z;
       const l1 = Math.hypot(dx1, dz1);
       const l2 = Math.hypot(dx2, dz2);
-      if (l1 > 1.2 && l2 > 1.2) {
+      if (l1 > 1.2 && l2 > 1.2 && !isPinned(cur)) {
         const dot = (dx1 * dx2 + dz1 * dz2) / (l1 * l2);
         // Smooth gentle/medium bends & roundabouts while preserving straight segments and sharp U-turns
         if (dot < 0.992 && dot > -0.35) {
@@ -2775,7 +3082,11 @@ function prepareRoadPolyline(
     const dx = p.x - prev.x;
     const dz = p.z - prev.z;
     const len = Math.hypot(dx, dz);
-    if (len < 0.35) continue;
+    if (len < 0.35) {
+      // Never drop the final vertex: it is the node this road shares with its neighbour
+      if (i === smoothed.length - 1 && out.length > 1) out[out.length - 1] = { x: p.x, z: p.z };
+      continue;
+    }
 
     if (len > maxSegLen) {
       const steps = Math.ceil(len / maxSegLen);
@@ -2788,6 +3099,30 @@ function prepareRoadPolyline(
     }
   }
   return out;
+}
+
+/** True when another road starts or ends at `end` and carries on within ~4 degrees of straight */
+function continuesStraight(
+  roads: PreparedMainRoad[],
+  road: PreparedMainRoad,
+  end: { x: number; z: number },
+  inner: { x: number; z: number }
+): boolean {
+  const inLen = Math.hypot(end.x - inner.x, end.z - inner.z) || 1;
+  const ux = (end.x - inner.x) / inLen;
+  const uz = (end.z - inner.z) / inLen;
+  for (const other of roads) {
+    if (other === road) continue;
+    const last = other.pts.length - 1;
+    for (const [e, n] of [[0, 1], [last, last - 1]]) {
+      const p = other.pts[e];
+      if (Math.hypot(p.x - end.x, p.z - end.z) > 0.7) continue;
+      const q = other.pts[n];
+      const outLen = Math.hypot(q.x - p.x, q.z - p.z) || 1;
+      if (((q.x - p.x) * ux + (q.z - p.z) * uz) / outLen > 0.9975) return true;
+    }
+  }
+  return false;
 }
 
 function pushRoadCap(
@@ -2915,9 +3250,11 @@ function clampSidewalkOuterPoint(
  */
 function buildAlignedRoads(
   preparedRoads: PreparedMainRoad[],
+  solvedGraph: SolvedRoadGraph,
   footprints: BuildingFootprint[],
   roadClearanceSegs: MainRoadSegment[],
-  getY: (x: number, z: number) => number
+  getY: (x: number, z: number) => number,
+  tileFrac: TileFrac
 ): {
   roadGeo: THREE.BufferGeometry | null;
   sidewalkGeo: THREE.BufferGeometry | null;
@@ -3114,42 +3451,14 @@ function buildAlignedRoads(
   // =========================================================================
   const UNIFIED_GROUND_Y = 0.265;
   const curbHeight = 0.13;
-  const rawGroundRoads: RawGraphRoad[] = [];
-  const elevatedRoads: PreparedMainRoad[] = [];
-
-  for (let rIdx = 0; rIdx < preparedRoads.length; rIdx++) {
-    const road = preparedRoads[rIdx];
-    const isElevated = road.isSkyway || road.isBridge || road.baseLift >= 0.5;
-    if (isElevated) {
-      elevatedRoads.push(road);
-    } else {
-      rawGroundRoads.push({
-        roadId: road.roadId,
-        cls: road.cls,
-        isOneWay: road.isOneWay,
-        isRamp: road.isRamp,
-        width: road.width,
-        halfW: road.halfW,
-        sidewalkW: road.sidewalkW,
-        pts: road.pts,
-        tint: road.style.tint,
-        hasSidewalk: road.sidewalkW > 0,
-        hasLamps: road.style.hasLamps,
-        hasCrosswalk: road.style.hasCrosswalk,
-        hasTrafficLight: road.style.hasTrafficLight,
-        centerStyle: road.style.centerStyle,
-        multiLane: road.style.multiLane,
-      });
-    }
-  }
-
-  const solvedGraph = buildSolvedRoadGraph(rawGroundRoads);
+  const elevatedRoads = preparedRoads.filter(isElevatedRoad);
   const groundSurfY = (vx: number, vz: number) => getY(vx, vz) + UNIFIED_GROUND_Y;
 
   // A. Emit Unified, Non-Overlapping 3D Intersection Polygons + Rounded Corner Sidewalk Fillets!
   for (let jIdx = 0; jIdx < solvedGraph.junctionPolygons.length; jIdx++) {
     const junc = solvedGraph.junctionPolygons[jIdx];
     const { node, perimeter, fillets, tint } = junc;
+    if (!tileOwnsPoint(node.x, node.z, tileFrac)) continue;
     c.setHex(tint);
 
     const cx = node.x;
@@ -3320,7 +3629,7 @@ function buildAlignedRoads(
   for (let eIdx = 0; eIdx < solvedGraph.edges.length; eIdx++) {
     const edge = solvedGraph.edges[eIdx];
     const pts = edge.trimmedPts;
-    if (pts.length < 2 || edge.trimmedLen < 0.4) continue;
+    if (pts.length < 2 || edge.trimmedLen < 0.02 || edge.source.isBridgeStub) continue;
 
     const src = edge.source;
     const {
@@ -3477,13 +3786,50 @@ function buildAlignedRoads(
 
     const gPaintY = (vx: number, vz: number, extra = 0.026) => groundSurfY(vx, vz) + extra;
 
+    const hasStartCross = hasCrosswalk && !isRamp && edge.startIsJunction && edge.trimmedLen > 14;
+    const hasEndCross = hasCrosswalk && !isRamp && edge.endIsJunction && edge.trimmedLen > 14;
+
+    // 4. Zebra Crosswalks + Stop Lines + 3D Traffic Signals (STRICTLY on real non-acute crossing entrances!)
+    const emitCrosswalkAt = (isStart: boolean) => {
+      // Sample along the whole edge: the first segment may be only a few centimeters long
+      const { x: cx, z: cz, dirX: ux, dirZ: uz } = samplePointAtDist(pts, isStart ? 2.2 : edge.trimmedLen - 2.2);
+      if (!tileOwnsPoint(cx, cz, tileFrac)) return;
+      const perpX = -uz;
+      const perpZ = ux;
+      const cy = gPaintY(cx, cz, 0.032);
+      const stripeSpan = Math.max(2.4, width - 1.6);
+      const stripeCount = Math.max(3, Math.floor(stripeSpan / 1.3));
+      const barLen = 1.85;
+      for (let s = 0; s < stripeCount; s++) {
+        const frac = stripeCount === 1 ? 0 : (s / (stripeCount - 1) - 0.5) * stripeSpan;
+        const bx = cx + perpX * frac, bz = cz + perpZ * frac;
+        pushStripeQuad(dashPositions, dashColors, bx - ux * (barLen * 0.5), cy, bz - uz * (barLen * 0.5), bx + ux * (barLen * 0.5), cy, bz + uz * (barLen * 0.5), perpX * 0.21, perpZ * 0.21, whiteLine, (vx, vz) => gPaintY(vx, vz, 0.032));
+      }
+      const stopDir = isStart ? 1 : -1;
+      const stx = cx + ux * (barLen * 0.5 + 1.15) * stopDir;
+      const stz = cz + uz * (barLen * 0.5 + 1.15) * stopDir;
+      pushStripeQuad(dashPositions, dashColors, stx - perpX * (halfW - 0.45), cy, stz - perpZ * (halfW - 0.45), stx + perpX * (halfW - 0.45), cy, stz + perpZ * (halfW - 0.45), ux * 0.22, uz * 0.22, whiteLine, (vx, vz) => gPaintY(vx, vz, 0.032));
+
+      if (hasTrafficLight && trafficLights.length < maxTrafficLightsPerTile) {
+        const side = isStart ? 1 : -1;
+        const tlx = stx + perpX * (halfW + 0.85) * side;
+        const tlz = stz + perpZ * (halfW + 0.85) * side;
+        if (!isInsideAnyBuilding(tlx, tlz, footprints, 0.5) && !isPointOnOtherRoad(tlx, tlz, roadId, 0, roadClearanceSegs, 0.5)) {
+          trafficLights.push({ x: tlx, y: getY(tlx, tlz), z: tlz, rot: Math.atan2(-ux * side, -uz * side) - Math.PI / 2 });
+        }
+      }
+    };
+    if (hasStartCross) emitCrosswalkAt(true);
+    if (hasEndCross) emitCrosswalkAt(false);
+
     for (let i = 0; i < n - 1; i++) {
       const a = pts[i];
       const b = pts[i + 1];
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const len = Math.hypot(dx, dz);
-      if (len < 0.2) continue;
+      if (len < 0.01) continue;
+      if (!tileOwnsPoint((a.x + b.x) * 0.5, (a.z + b.z) * 0.5, tileFrac)) continue;
 
       const ya = centerY[i];
       const yb = centerY[i + 1];
@@ -3641,8 +3987,6 @@ function buildAlignedRoads(
       }
 
       // 3. Clean Shoulder Edge Stripes + Stop-Line-Trimmed Centerlines & Lane Dashes!
-      const hasStartCross = hasCrosswalk && !isRamp && edge.startIsJunction && edge.trimmedLen > 14;
-      const hasEndCross = hasCrosswalk && !isRamp && edge.endIsJunction && edge.trimmedLen > 14;
       const markStartMin = hasStartCross ? 4.4 : 0;
       const markEndMax = hasEndCross ? edge.trimmedLen - 4.4 : edge.trimmedLen;
       const segStartDist = edge.trimmedCumDist[i];
@@ -3650,9 +3994,12 @@ function buildAlignedRoads(
       const m0 = Math.max(segStartDist, markStartMin);
       const m1 = Math.min(segEndDist, markEndMax);
 
+      // Links of a few meters inside a junction cluster are bare asphalt: line fragments there are only clutter
+      const isClusterLink = edge.trimmedLen < 9 && startNode.arms.length >= 3 && endNode.arms.length >= 3;
+
       // Shoulder edge lines stop right at crosswalk approaches so they never cut through zebra bars
       const edgeInset = Math.max(0.28, halfW - 0.34);
-      if (m1 - m0 > 0.25) {
+      if (m1 - m0 > 0.25 && !isClusterLink) {
         const et0 = (m0 - segStartDist) / len;
         const et1 = (m1 - segStartDist) / len;
         const maX = a.x + dx * et0, maZ = a.z + dz * et0;
@@ -3686,7 +4033,7 @@ function buildAlignedRoads(
         }
       };
 
-      if (!isRamp && m1 - m0 > 0.25) {
+      if (!isRamp && m1 - m0 > 0.25 && !isClusterLink) {
         const et0 = (m0 - segStartDist) / len;
         const et1 = (m1 - segStartDist) / len;
         const maX = a.x + dx * et0, maZ = a.z + dz * et0;
@@ -3711,38 +4058,6 @@ function buildAlignedRoads(
           emitEdgeDashes(0, 0.1, whiteLine);
         }
       }
-
-      // 4. Zebra Crosswalks + Stop Lines + 3D Traffic Signals (STRICTLY on real non-acute crossing entrances!)
-      const emitCrosswalkAt = (isStart: boolean) => {
-        const distFromEnd = Math.min(len * 0.45, 2.2);
-        const t = isStart ? distFromEnd / len : 1 - distFromEnd / len;
-        const cx = a.x + dx * t, cz = a.z + dz * t;
-        const cy = gPaintY(cx, cz, 0.032);
-        const stripeSpan = Math.max(2.4, width - 1.6);
-        const stripeCount = Math.max(3, Math.floor(stripeSpan / 1.3));
-        const barLen = 1.85;
-        for (let s = 0; s < stripeCount; s++) {
-          const frac = stripeCount === 1 ? 0 : (s / (stripeCount - 1) - 0.5) * stripeSpan;
-          const bx = cx + perpX * frac, bz = cz + perpZ * frac;
-          pushStripeQuad(dashPositions, dashColors, bx - ux * (barLen * 0.5), cy, bz - uz * (barLen * 0.5), bx + ux * (barLen * 0.5), cy, bz + uz * (barLen * 0.5), perpX * 0.21, perpZ * 0.21, whiteLine, (vx, vz) => gPaintY(vx, vz, 0.032));
-        }
-        const stopDir = isStart ? 1 : -1;
-        const stx = cx + ux * (barLen * 0.5 + 1.15) * stopDir;
-        const stz = cz + uz * (barLen * 0.5 + 1.15) * stopDir;
-        pushStripeQuad(dashPositions, dashColors, stx - perpX * (halfW - 0.45), cy, stz - perpZ * (halfW - 0.45), stx + perpX * (halfW - 0.45), cy, stz + perpZ * (halfW - 0.45), ux * 0.22, uz * 0.22, whiteLine, (vx, vz) => gPaintY(vx, vz, 0.032));
-
-        if (hasTrafficLight && trafficLights.length < maxTrafficLightsPerTile) {
-          const side = isStart ? 1 : -1;
-          const tlx = stx + perpX * (halfW + 0.85) * side;
-          const tlz = stz + perpZ * (halfW + 0.85) * side;
-          if (!isInsideAnyBuilding(tlx, tlz, footprints, 0.5) && !isPointOnOtherRoad(tlx, tlz, roadId, 0, roadClearanceSegs, 0.5)) {
-            trafficLights.push({ x: tlx, y: getY(tlx, tlz), z: tlz, rot: Math.atan2(-ux * side, -uz * side) - Math.PI / 2 });
-          }
-        }
-      };
-
-      if (hasStartCross && i === 0 && len > 4.4) emitCrosswalkAt(true);
-      if (hasEndCross && i === n - 2 && len > 4.4) emitCrosswalkAt(false);
 
       const segMidX = (a.x + b.x) * 0.5;
       const segMidZ = (a.z + b.z) * 0.5;
@@ -4033,6 +4348,7 @@ function buildAlignedRoads(
         const l1 = Math.hypot(dx1, dz1) || 1;
         const l2 = Math.hypot(dx2, dz2) || 1;
         if ((dx1 / l1) * (dx2 / l2) + (dz1 / l1) * (dz2 / l2) < 0.78) {
+          if (!tileOwnsPoint(p.x, p.z, tileFrac)) continue;
           const capLift = road.lifts[i];
           const capCenterY = ptY[i];
           pushRoadCap(positions, normals, uvs, colors, p.x, capCenterY, p.z, halfW, c, (vx, vz) =>
@@ -4042,22 +4358,18 @@ function buildAlignedRoads(
       }
     }
 
-    pushRoadCap(positions, normals, uvs, colors, pts[0].x, ptY[0], pts[0].z, halfW, c, (vx, vz) =>
-      sampleDeckY(vx, vz, road.lifts[0], ptY[0])
-    );
+    // Round end caps only fill bends. Where the road runs straight on, a cap would bulge past the narrower side.
     const lastIdx = pts.length - 1;
-    pushRoadCap(
-      positions,
-      normals,
-      uvs,
-      colors,
-      pts[lastIdx].x,
-      ptY[lastIdx],
-      pts[lastIdx].z,
-      halfW,
-      c,
-      (vx, vz) => sampleDeckY(vx, vz, road.lifts[lastIdx], ptY[lastIdx])
-    );
+    for (const [endIdx, innerIdx] of [[0, 1], [lastIdx, lastIdx - 1]]) {
+      const end = pts[endIdx];
+      if (!tileOwnsPoint(end.x, end.z, tileFrac)) continue;
+      // Bridge landings already meet a solved junction polygon edge to edge
+      if (endIdx === 0 ? road.deckStart > 0 : road.deckEnd < totalLen) continue;
+      if (continuesStraight(preparedRoads, road, end, pts[innerIdx])) continue;
+      pushRoadCap(positions, normals, uvs, colors, end.x, ptY[endIdx], end.z, halfW, c, (vx, vz) =>
+        sampleDeckY(vx, vz, road.lifts[endIdx], ptY[endIdx])
+      );
+    }
 
     const curbHeight = 0.13;
     const swTrim = halfW + 1.8;
@@ -4144,7 +4456,10 @@ function buildAlignedRoads(
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const len = Math.hypot(dx, dz);
-      if (len < 0.25) continue;
+      if (len < 0.01) continue;
+      if (!tileOwnsPoint((a.x + b.x) * 0.5, (a.z + b.z) * 0.5, tileFrac)) continue;
+      const midDist = (cumDist[i] + cumDist[i + 1]) * 0.5;
+      if (midDist < road.deckStart || midDist > road.deckEnd) continue;
 
       const ya = ptY[i];
       const yb = ptY[i + 1];
@@ -4183,8 +4498,14 @@ function buildAlignedRoads(
         colors.push(c.r, c.g, c.b);
       }
 
-      const paintY = (vx: number, vz: number, extra = 0.026) =>
-        sampleDeckY(vx, vz, segLift, (ya + yb) * 0.5) + extra;
+      // Height of the ribbon itself at (vx, vz), so paint neither sinks nor floats on sloped decks
+      const paintY = (vx: number, vz: number, extra = 0.026) => {
+        const t = Math.max(0, Math.min(1, ((vx - a.x) * dx + (vz - a.z) * dz) / (len * len)));
+        const side = ((vz - a.z) * dx - (vx - a.x) * dz) / (len * halfW);
+        const mid = ya + (yb - ya) * t;
+        const edge = side > 0 ? lYa + (lYb - lYa) * t : rYa + (rYb - rYa) * t;
+        return mid + (edge - mid) * Math.min(1, Math.abs(side)) + extra;
+      };
 
       const ux = dx / len;
       const uz = dz / len;

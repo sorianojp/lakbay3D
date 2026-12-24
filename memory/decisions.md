@@ -17,3 +17,9 @@
 
 ## 2026-12-24 — In-Repo Portable Memory (`./memory/` + `AGENTS.md`)
 - **Why:** Keeps project memory and agent instructions inside the Git repository so cloning `sorianojp/lakbay3D` on any other machine brings full context along automatically.
+
+## 2026-12-24 — Bridge Height Comes From Context, Not the OSM `layer` Tag Alone
+- **Why:** OSM tags nearly every bridge `layer=1`, so creek bridges were built as 8.5 m Skyways. A connected deck that lands on ground roads with nothing beneath it is now a low bridge.
+
+## 2026-12-24 — Solve Roads With the Tile Buffer, Draw Only Inside the Tile
+- **Why:** Both tiles need the buffered roads to solve a border junction the same way, but drawing them twice causes Z-fighting and duplicate props. Ownership is tested in tile coordinates so neighbors share an exact border.

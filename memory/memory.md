@@ -30,4 +30,5 @@
 ## Current State
 - Self-contained portable project with in-repo `memory/` and `AGENTS.md` / `CLAUDE.md` (see `memory/logs/2026-12-24-initial-setup.md`).
 - Production build (`tsc && vite build`) passes cleanly with 0 errors.
-- Latest road-graph fixes (acute Y-fork gore sidewalk clamping, degree-2 bend/taper transitions, stop-line-trimmed lane markings, inscribed Yellow Box Junctions) are committed and ready for visual check across Pangasinan.
+- Road junctions, tile borders and bridge landings were reworked on 2026-12-24 (see `memory/logs/2026-12-24-road-fixes.md`).
+- Earlier road-graph fixes (acute Y-fork gore sidewalk clamping, degree-2 bend/taper transitions, stop-line-trimmed lane markings, inscribed Yellow Box Junctions) are committed and ready for visual check across Pangasinan.

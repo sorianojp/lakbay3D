@@ -410,7 +410,7 @@ function ensurePropGeometries(): void {
   sharedShedRoofGeo.rotateX(0.12);
   sharedShedRoofGeo.translate(0, 2.9, 0.02);
 
-  // Roadside Monopole Billboard (classic Metro Manila avenue landmark!)
+  // Roadside Monopole Billboard (common along Philippine avenues)
   const bbPole = new THREE.CylinderGeometry(0.28, 0.36, 9.5, 8);
   bbPole.translate(0, 4.75, 0);
   const bbBack = new THREE.BoxGeometry(8.8, 4.4, 0.28);
@@ -462,7 +462,7 @@ function ensurePropGeometries(): void {
   b2.dispose();
   b3.dispose();
 
-  // Iconic Metro Manila Skyway Hammerhead Concrete Viaduct Pier (wide T-cap crosshead + sturdy column!)
+  // Hammerhead Concrete Viaduct Pier (wide T-cap crosshead + sturdy column!)
   const pCol = new THREE.CylinderGeometry(1.1, 1.3, 1.0, 10);
   pCol.translate(0, -0.5, 0);
   const pCap = new THREE.BoxGeometry(7.2, 0.14, 1.9);
@@ -1298,7 +1298,7 @@ export function buildTileMesh(
     tileTerrainMat.vertexColors = true;
     const tMesh = new THREE.Mesh(terrainGeo, tileTerrainMat);
     tMesh.receiveShadow = true;
-    tMesh.frustumCulled = false; // Prevent false frustum culling on tall mountain ridges (Baguio/Tagaytay)
+    tMesh.frustumCulled = false; // Prevent false frustum culling on tall mountain ridges 
     group.add(tMesh);
     geometriesToDispose.push(terrainGeo);
     materialsToDispose.push(tileTerrainMat);
@@ -1573,7 +1573,7 @@ export function buildTileMesh(
     group.add(frames, roofs);
   }
 
-  // 7b2. Sidewalk Safety Bollards (BGC / Makati / Intramuros pedestrian protection)
+  // 7b2. Sidewalk Safety Bollards (pedestrian protection)
   if (bollards.length > 0 && sharedBollardBodyGeo && sharedBollardBandGeo) {
     const bBodies = new THREE.InstancedMesh(sharedBollardBodyGeo, bollardBodyMat, bollards.length);
     const bBands = new THREE.InstancedMesh(sharedBollardBandGeo, bollardBandMat, bollards.length);
@@ -2683,7 +2683,7 @@ function buildRealisticBuildings(
       if (vy > maxCornerY) maxCornerY = vy;
     }
     const slopeDrop = maxCornerY - minCornerY;
-    // Anchor buildings deeply into steep hills (e.g., Baguio/Tagaytay) so no corner ever floats mid-air!
+    // Anchor buildings deeply into steep hills so no corner ever floats mid-air!
     const groundY = minCornerY + (centerY - minCornerY) * 0.4;
 
     const hash = Math.abs(Math.sin(minX * 12.9898 + minZ * 78.233) * 43758.5453) % 1;
@@ -5169,7 +5169,7 @@ function buildAlignedRoads(
         }
       }
 
-      // 13. Sidewalk Pedestrian Safety Bollards (BGC / Makati / Intramuros corners & boulevards!)
+      // 13. Sidewalk Pedestrian Safety Bollards (corners & boulevards)
       if (
         sidewalkW > 0 &&
         (cls === 'trunk' || cls === 'primary' || cls === 'secondary') &&

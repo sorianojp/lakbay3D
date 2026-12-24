@@ -86,7 +86,7 @@ export class WorldManager {
   private beaconTimer = 0;
 
   public animateEnvironment(dt: number): void {
-    // Smoothly scroll water normal map for shimmering Manila Bay & Pasig River!
+    // Smoothly scroll water normal map for shimmering water
     this.materials.waterNormal.offset.x += dt * 0.035;
     this.materials.waterNormal.offset.y += dt * 0.022;
 
@@ -807,7 +807,7 @@ export class WorldManager {
       }
     }
 
-    // 2. Building occlusion clamp using height ABOVE LOCAL TERRAIN (works properly on Baguio/Tagaytay hills!)
+    // 2. Building occlusion clamp using height ABOVE LOCAL TERRAIN (works properly on hills)
     const heightAboveTerrain = outY - this.getGroundY(outX, outZ);
     if (onSkyway || heightAboveTerrain > 28) {
       return { x: outX, y: outY, z: outZ, overheadClamped };

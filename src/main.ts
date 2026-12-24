@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import './style.css';
 import { EXPLORER_CONFIG } from './config';
-import { PH_PRESETS } from './geo/presets';
+import { AVAILABLE_PRESETS } from './geo/presets';
+import { isInPangasinan } from './regions/pangasinan/boundary';
 import { WorldManager } from './world/WorldManager';
 import { SkySystem } from './world/SkySystem';
 import { SolarAtmosphere, computeSolarAtmosphere } from './world/SolarPosition';
-import { HeroLandmarkManager } from './world/Landmarks';
 import { MultiplayerManager } from './multiplayer/MultiplayerManager';
 import { PlayerController } from './player/PlayerController';
 import { SoundFX } from './audio/SoundFX';
@@ -71,13 +71,10 @@ async function bootstrap(): Promise<void> {
   scene.add(skirtMesh);
 
   // Core Game Systems — starts in Dagupan City, Pangasinan at strict 1:1 ENU meter scale!
-  const startPreset = PH_PRESETS[0];
+  const startPreset = AVAILABLE_PRESETS[0];
   let currentPlaceName = startPreset.name;
   const world = new WorldManager(startPreset.lat, startPreset.lng);
   scene.add(world.worldGroup);
-
-  const landmarks = new HeroLandmarkManager();
-  scene.add(landmarks.group);
 
   const sfx = new SoundFX();
   const multiplayer = new MultiplayerManager(sfx);
@@ -220,18 +217,20 @@ async function bootstrap(): Promise<void> {
   };
 
   let teleportSeq = 0;
-  const teleportTo = async (lat: number, lng: number, placeName: string, presetId?: string) => {
+  const teleportTo = async (lat: number, lng: number, placeName: string) => {
+    if (!isInPangasinan(lat, lng)) {
+      hud.showToast('OUTSIDE PANGASINAN', placeName, 'Only Pangasinan can be explored for now.');
+      return;
+    }
     const seq = ++teleportSeq;
     currentPlaceName = placeName;
     hud.setPlaceName(placeName);
     await world.resetToLocation(lat, lng);
     // Abort stale teleport if a newer teleport superseded this one!
     if (seq !== teleportSeq) return;
-    landmarks.syncForOrigin(world);
     applySolarAtmosphere(solarHour, lat, lng, false);
 
-    const preferSkyway = presetId === 'skyway' || placeName.toLowerCase().includes('skyway');
-    const snap = world.findNearestRoadPoint(0, 0, preferSkyway);
+    const snap = world.findNearestRoadPoint(0, 0);
     if (snap) {
       player.teleport(snap.x, snap.z, snap.heading, snap.y);
       player.onSkyway = snap.isSkyway;
@@ -242,12 +241,12 @@ async function bootstrap(): Promise<void> {
     hud.syncExplorers(multiplayer);
   };
 
-  hud.onTeleport = (lat, lng, placeName, presetId) => {
-    teleportTo(lat, lng, placeName, presetId);
+  hud.onTeleport = (lat, lng, placeName) => {
+    teleportTo(lat, lng, placeName);
   };
 
   hud.setLoadingMessage(`Loading 1:1 ENU terrain & OpenStreetMap 3D for ${startPreset.name}...`);
-  await teleportTo(startPreset.lat, startPreset.lng, startPreset.name, startPreset.id);
+  await teleportTo(startPreset.lat, startPreset.lng, startPreset.name);
   hud.hideLoadingScreen();
 
   window.addEventListener('resize', () => {
@@ -280,7 +279,6 @@ async function bootstrap(): Promise<void> {
     if (frameCount % 60 === 0) {
       void world.rebaseIfNeeded(pos.x, pos.z, (dx, dz, newLat, newLng) => {
         player.applyOriginShift(dx, dz);
-        landmarks.syncForOrigin(world);
         applySolarAtmosphere(solarHour, newLat, newLng, false);
       });
     }

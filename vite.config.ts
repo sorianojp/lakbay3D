@@ -80,8 +80,8 @@ function attachMultiplayerWs(httpServer: import('http').Server | null) {
             id,
             name: String(s.name ?? 'Explorer').slice(0, 24),
             color: HEX_COLOR_RE.test(rawColor) ? rawColor : '#10b981',
-            lat: safeFinite(s.lat, 14.592, -85, 85),
-            lng: safeFinite(s.lng, 120.973, -180, 180),
+            lat: safeFinite(s.lat, 16.0433, -85, 85),
+            lng: safeFinite(s.lng, 120.3333, -180, 180),
             heading: safeFinite(s.heading, 0, -100, 100),
             mode: s.mode === 'walk' ? 'walk' : 'drive',
             vehicleType:
@@ -89,7 +89,7 @@ function attachMultiplayerWs(httpServer: import('http').Server | null) {
                 ? s.vehicleType
                 : 'jeepney',
             speedKmh: safeFinite(s.speedKmh, 0, 0, 250),
-            placeName: String(s.placeName ?? 'Philippines').slice(0, 48),
+            placeName: String(s.placeName ?? 'Pangasinan').slice(0, 48),
             streetName: String(s.streetName ?? '').slice(0, 48),
             deckLift: safeFinite(s.deckLift, 0, 0, 45),
             onSkyway: Boolean(s.onSkyway),

@@ -23,3 +23,9 @@
 
 ## 2026-12-24 — Solve Roads With the Tile Buffer, Draw Only Inside the Tile
 - **Why:** Both tiles need the buffered roads to solve a border junction the same way, but drawing them twice causes Z-fighting and duplicate props. Ownership is tested in tile coordinates so neighbors share an exact border.
+
+## 2026-12-24 — Pangasinan Only, City by City, Starting With Dagupan
+- **Why:** The user wants depth and real-world accuracy over global coverage. Keep Three.js; the proposed next step is baked per-city data instead of live global streaming.
+
+## 2026-12-24 — Limit Teleport by Province Polygon, Not a Bounding Box
+- **Why:** Pangasinan's bounding box also contains Baguio and parts of neighboring provinces.

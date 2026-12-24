@@ -103,7 +103,7 @@ function paintOrganicLitWindow(
   }
 }
 
-/** 1. 1024px Glass Curtain-Wall Skyscraper (BGC / Makati towers with sky sheen, spandrels & interior depth) */
+/** 1. 1024px Glass Curtain-Wall Skyscraper (tall towers with sky sheen, spandrels & interior depth) */
 function createSkyscraperMaterial(): THREE.MeshStandardMaterial {
   const W = 1024, H = 1024;
   const [ac, a] = makeCanvas(W, H);
@@ -244,7 +244,7 @@ function createCondoMaterial(): THREE.MeshStandardMaterial {
       a.fillStyle = '#94a3b8';
       a.fillRect(x + pw * 0.5 - 2, y, 4, ph);
 
-      // Subtle exterior AC condenser box tucked in balcony corner (classic Manila condo detail!)
+      // Subtle exterior AC condenser box tucked in balcony corner (common Philippine condo detail)
       if (h > 0.35) {
         a.fillStyle = '#dbe1e8';
         a.fillRect(x + 6, y + ph * 0.58, 22, 18);
@@ -587,7 +587,7 @@ function createHeritageMaterial(isChurch: boolean): THREE.MeshStandardMaterial {
         e.closePath();
         e.fill();
       } else {
-        // Authentic Intramuros Bahay na Bato Capiz sliding window + carved wood ventanilla below!
+        // Bahay na Bato Capiz sliding window + carved wood ventanilla below!
         a.fillStyle = '#6b4c37';
         a.fillRect(x - 8, y - 5, pw + 16, ph + 10);
         const hGrad = a.createLinearGradient(x, y, x, y + ph);
@@ -831,7 +831,7 @@ function createAsphaltMaps(): {
   rctx.fillStyle = '#d4d4d4'; // ~0.83 base roughness
   rctx.fillRect(0, 0, W, H);
 
-  // Subtle asphalt repair patches (authentic Metro Manila patched road realism!)
+  // Subtle asphalt repair patches (patched provincial roads)
   for (let p = 0; p < 7; p++) {
     const px = Math.floor(hash2(p, 51) * (W - 220)) + 40;
     const py = Math.floor(hash2(p, 53) * (H - 180));
@@ -981,7 +981,7 @@ function createSidewalkMaps(): { map: THREE.CanvasTexture; bumpMap: THREE.Canvas
     bctx.beginPath(); bctx.moveTo(x, 0); bctx.lineTo(x, H); bctx.stroke();
   }
 
-  // Modern BGC / Intramuros / Makati yellow tactile paving strip near inner curb edge!
+  // Yellow tactile paving strip near inner curb edge!
   ctx.fillStyle = '#eab308';
   ctx.fillRect(42, 0, 34, H);
   ctx.fillStyle = 'rgba(161, 98, 7, 0.48)';
@@ -1051,10 +1051,10 @@ function createBillboardTexture(): THREE.CanvasTexture {
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '800 44px Inter, sans-serif';
-  ctx.fillText('EXPLORE PH', 165, 112);
+  ctx.fillText('PANGASINAN', 165, 112);
   ctx.fillStyle = '#fde68a';
   ctx.font = '600 24px Inter, sans-serif';
-  ctx.fillText('MANILA · CEBU · BAGUIO · DAVAO', 165, 158);
+  ctx.fillText('DAGUPAN CITY', 165, 158);
 
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 8;
@@ -1077,7 +1077,7 @@ function createHighwayGantrySignTexture(): THREE.CanvasTexture {
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 32px Inter, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('METRO MANILA  ·  MAIN AVE', 256, 56);
+  ctx.fillText('DAGUPAN CITY', 256, 56);
   ctx.fillStyle = '#fde047';
   ctx.font = '700 22px Inter, sans-serif';
   ctx.fillText('↓   THRU TRAFFIC   ↓', 256, 98);

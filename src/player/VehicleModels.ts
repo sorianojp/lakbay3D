@@ -51,7 +51,7 @@ function createJeepneySignTexture(): THREE.CanvasTexture {
   ctx.font = 'bold 28px Inter, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('MANILA · PH', 128, 34);
+  ctx.fillText('DAGUPAN', 128, 34);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -184,7 +184,7 @@ export function createJeepney(): BuiltVehicle {
   bumper.position.set(0, 0.45, 2.76);
   bodyGroup.add(bumper);
 
-  // Windshield + Destination Signboard ("MANILA · PH") + Red Sun Visor
+  // Windshield + Destination Signboard ("DAGUPAN") + Red Sun Visor
   const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.64, 0.1), glassMat);
   windshield.position.set(0, 1.68, 1.12);
   windshield.rotation.x = -0.18;

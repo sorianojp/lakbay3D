@@ -1,6 +1,8 @@
 # Known Issues & Future Improvements
 
 ## Active / Open
+- **Travel is not fenced:** search, teleport and joining players are limited to Pangasinan, but driving, walking or flying across the border still streams neighboring provinces.
+- **Dagupan DEM is noisy:** Terrarium samples range from -9 to 22 m across a flat delta city.
 - **Bridge height across tile borders:** deck height is decided per tile, so a long bridge or flyover can change height at a `z=14` border when only one tile sees its landing or the road beneath it (e.g. the 342 m Dagupan bridge near local `-470,-278`: 1.4 m vs 8.5 m). Fixing it needs road data from neighboring tiles.
 - **Steep flyovers:** a flyover that crosses a road close to its landing climbs very steeply (some over 100% grade), because OSM leaves the approach embankment on the ground road.
 - **Dense junction clusters:** junctions a few meters apart (e.g. Baguio near local `333,-511`) can still show small gaps, overlapping asphalt and thin curb lines.

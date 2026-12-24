@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { EXPLORER_CONFIG } from '../config';
-import { PH_PRESETS } from '../geo/presets';
+import { AVAILABLE_PRESETS } from '../geo/presets';
+import { PANGASINAN_BOUNDS, isInPangasinan } from '../regions/pangasinan/boundary';
 import { formatCoords, parseCoordinateQuery } from '../geo/projection';
 import { MultiplayerManager } from '../multiplayer/MultiplayerManager';
 import { PlayerController } from '../player/PlayerController';
@@ -71,7 +72,7 @@ export class HUD {
   private playerTagPool: HTMLDivElement[] = [];
   private lastExplorersSignature = '';
 
-  public onTeleport?: (lat: number, lng: number, placeName: string, presetId?: string) => void;
+  public onTeleport?: (lat: number, lng: number, placeName: string) => void;
   public onCycleTime?: () => void;
   public onSetSolarHour?: (hour: number) => void;
   public onToggleAudio?: () => boolean;
@@ -85,7 +86,7 @@ export class HUD {
   }
 
   private buildPresetButtons(): void {
-    for (const preset of PH_PRESETS) {
+    for (const preset of AVAILABLE_PRESETS) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'preset-btn' + (preset.id === this.activePresetId ? ' active' : '');
@@ -94,7 +95,7 @@ export class HUD {
         this.setActivePreset(preset.id);
         this.locationDrawer.classList.remove('mobile-open');
         this.btnMobilePanel.textContent = 'Places ▾';
-        this.onTeleport?.(preset.lat, preset.lng, preset.name, preset.id);
+        this.onTeleport?.(preset.lat, preset.lng, preset.name);
       });
       this.presetContainer.appendChild(btn);
       this.presetButtons.set(preset.id, btn);
@@ -260,6 +261,11 @@ export class HUD {
     // 1. Instant direct coordinate teleport (e.g., "16.0315, 120.2317" or "16.0433° N, 120.3333° E")
     const parsedCoords = parseCoordinateQuery(query);
     if (parsedCoords) {
+      if (!isInPangasinan(parsedCoords.lat, parsedCoords.lng)) {
+        this.searchResults.innerHTML = `<div class="empty-msg" style="padding:6px">Those coordinates are outside Pangasinan.</div>`;
+        this.searchResults.classList.remove('hidden');
+        return;
+      }
       this.searchResults.classList.add('hidden');
       this.searchInput.value = '';
       this.searchInput.blur();
@@ -275,17 +281,20 @@ export class HUD {
     this.searchResults.classList.remove('hidden');
 
     try {
-      const url = `${EXPLORER_CONFIG.endpoints.nominatimSearchUrl}?format=json&limit=5&q=${encodeURIComponent(
+      const { west, south, east, north } = PANGASINAN_BOUNDS;
+      const url = `${EXPLORER_CONFIG.endpoints.nominatimSearchUrl}?format=json&limit=15&countrycodes=ph&viewbox=${west},${south},${east},${north}&bounded=1&q=${encodeURIComponent(
         query
       )}`;
       const res = await fetch(url, {
         headers: { Accept: 'application/json' },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const results = (await res.json()) as SearchResult[];
+      const results = ((await res.json()) as SearchResult[])
+        .filter((r) => isInPangasinan(parseFloat(r.lat), parseFloat(r.lon)))
+        .slice(0, 5);
 
       if (results.length === 0) {
-        this.searchResults.innerHTML = `<div class="empty-msg" style="padding:6px">No places found. Try "Cebu", "Boracay", or "Tokyo".</div>`;
+        this.searchResults.innerHTML = `<div class="empty-msg" style="padding:6px">No places found in Pangasinan. Try "Tondaligan" or "Bonuan".</div>`;
         return;
       }
 

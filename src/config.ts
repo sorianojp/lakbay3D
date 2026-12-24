@@ -38,7 +38,7 @@ export const EXPLORER_CONFIG = {
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     /** Live OSM tag enrichment (exact height, min_height, building:levels, roof:shape, lanes, width, natural=tree) */
     overpassApiUrl: 'https://overpass-api.de/api/interpreter',
-    /** Global place-name geocoder */
+    /** Place-name geocoder (the HUD limits results to Pangasinan) */
     nominatimSearchUrl: 'https://nominatim.openstreetmap.org/search',
   },
 

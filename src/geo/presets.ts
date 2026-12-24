@@ -5,9 +5,11 @@ export interface PresetLocation {
   lat: number;
   lng: number;
   headingDeg?: number;
+  /** Hidden from the UI until the town has been built. */
+  available: boolean;
 }
 
-export const PH_PRESETS: PresetLocation[] = [
+export const PANGASINAN_PRESETS: PresetLocation[] = [
   {
     id: 'dagupan',
     label: 'Dagupan',
@@ -15,6 +17,7 @@ export const PH_PRESETS: PresetLocation[] = [
     lat: 16.0433,
     lng: 120.3333,
     headingDeg: 90,
+    available: true,
   },
   {
     id: 'lingayen',
@@ -23,6 +26,7 @@ export const PH_PRESETS: PresetLocation[] = [
     lat: 16.0315,
     lng: 120.2317,
     headingDeg: 0,
+    available: false,
   },
   {
     id: 'manaoag',
@@ -31,6 +35,7 @@ export const PH_PRESETS: PresetLocation[] = [
     lat: 16.0439,
     lng: 120.4864,
     headingDeg: 180,
+    available: false,
   },
   {
     id: 'urdaneta',
@@ -39,6 +44,7 @@ export const PH_PRESETS: PresetLocation[] = [
     lat: 15.9761,
     lng: 120.5710,
     headingDeg: 0,
+    available: false,
   },
   {
     id: 'alaminos',
@@ -47,53 +53,9 @@ export const PH_PRESETS: PresetLocation[] = [
     lat: 16.1561,
     lng: 119.9811,
     headingDeg: 45,
-  },
-  {
-    id: 'baguio',
-    label: 'Baguio',
-    name: 'Burnham Park & Session Rd, Baguio',
-    lat: 16.4122,
-    lng: 120.5931,
-    headingDeg: 70,
-  },
-  {
-    id: 'intramuros',
-    label: 'Intramuros',
-    name: 'Intramuros, Manila',
-    lat: 14.5920,
-    lng: 120.9732,
-    headingDeg: 45,
-  },
-  {
-    id: 'skyway',
-    label: 'Skyway',
-    name: 'Metro Manila Skyway · Buendia',
-    lat: 14.5578,
-    lng: 121.0079,
-    headingDeg: 0,
-  },
-  {
-    id: 'bgc',
-    label: 'BGC',
-    name: 'Bonifacio Global City, Taguig',
-    lat: 14.5508,
-    lng: 121.0504,
-    headingDeg: 0,
-  },
-  {
-    id: 'makati',
-    label: 'Makati CBD',
-    name: 'Ayala Avenue, Makati',
-    lat: 14.5566,
-    lng: 121.0234,
-    headingDeg: 135,
-  },
-  {
-    id: 'cebu',
-    label: 'Cebu City',
-    name: 'Fuente Osmeña / Colon, Cebu',
-    lat: 10.2934,
-    lng: 123.9016,
-    headingDeg: 20,
+    available: false,
   },
 ];
+
+/** Towns shown in the app. */
+export const AVAILABLE_PRESETS = PANGASINAN_PRESETS.filter((p) => p.available);

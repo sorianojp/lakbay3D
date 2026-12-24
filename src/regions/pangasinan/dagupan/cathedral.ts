@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { wallFrame } from '../../../world/Facades';
+import { orientedBox, wallFrame } from '../../../world/Facades';
 import { signedArea } from '../../../geo/polygon';
 
 /**
@@ -90,14 +90,7 @@ export function buildCathedral(ring: Point[], groundY: number, bottomY: number, 
   const brickTint = new THREE.Color(brickColor);
   const roofTint = new THREE.Color(roofColor);
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, along: Point, color: number) => {
-    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
-    g.rotateY(-Math.atan2(along.z, along.x));
-    g.translate(x, y, z);
-    const c = new THREE.Color(color);
-    const colors = new Float32Array(g.attributes.position.count * 3);
-    for (let i = 0; i < colors.length; i += 3) c.toArray(colors, i);
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    boxes.push(g);
+    boxes.push(orientedBox([w, h, d], [x, y, z], along, color));
   };
 
   const area = signedArea(ring);

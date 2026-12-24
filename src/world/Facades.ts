@@ -2,11 +2,20 @@ import * as THREE from 'three';
 
 /**
  * Wall images for ordinary Philippine shops and houses, laid out as a sheet of 8 bays by 4 bands:
- * two upper-floor styles, a plain side wall, and the ground floor.
+ * two upper-floor styles, a plain side wall, and the ground floor. The shop sheet has three more bands for
+ * buildings whose real look is known from photos.
  * Shop names are generic on purpose: real tenants are not in the map data.
  */
 export type TownKind = 'commercial' | 'house';
 export type WallRole = 'front' | 'side' | 'party';
+
+/** Upper-floor look confirmed from a photo; the ground floor gets roll-up shutters or a glass storefront */
+export const FACADE_STYLES = ['windows', 'ribbon', 'balcony', 'glass'] as const;
+export type FacadeStyle = (typeof FACADE_STYLES)[number];
+export interface ConfirmedFacade {
+  style: FacadeStyle;
+  storefront: boolean;
+}
 
 export interface WallBuffers {
   positions: number[];
@@ -18,9 +27,9 @@ export interface WallBuffers {
 type Point = { x: number; z: number };
 
 const BAYS = 8;
-const BANDS = 4;
+const BANDS: Record<TownKind, number> = { commercial: 8, house: 4 };
 const CELL = 256;
-const BAND = { upperA: 0, upperB: 1, plain: 2, ground: 3 } as const;
+const BAND = { upperA: 0, upperB: 1, plain: 2, ground: 3, ribbon: 4, glass: 5, windows: 6, storefront: 7 } as const;
 const BAY_M: Record<TownKind, number> = { commercial: 4, house: 3 };
 const FLOOR_M = 3.2;
 
@@ -31,14 +40,15 @@ const noise = (a: number, b: number) => Math.abs(Math.sin(a * 127.1 + b * 311.7)
 
 /** Draws the color, night light, roughness and relief images together so they always line up */
 class Sheet {
-  private readonly layers = [0, 1, 2, 3].map(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = BAYS * CELL;
-    canvas.height = BANDS * CELL;
-    return canvas.getContext('2d')!;
-  });
+  private readonly layers: CanvasRenderingContext2D[];
 
-  constructor() {
+  constructor(bands: number) {
+    this.layers = [0, 1, 2, 3].map(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = BAYS * CELL;
+      canvas.height = bands * CELL;
+      return canvas.getContext('2d')!;
+    });
     const base = ['#efede8', '#000000', '#dcdcdc', '#a8a8a8'];
     this.layers.forEach((c, i) => {
       c.fillStyle = base[i];
@@ -161,8 +171,55 @@ function drawPlainBand(s: Sheet, bareBlock: boolean): void {
   }
 }
 
+function drawConfirmedBands(s: Sheet): void {
+  for (let bay = 0; bay < BAYS; bay++) {
+    const x = bay * CELL;
+    const lit = (band: number, y0: number, h: number) => {
+      if (noise(bay + 11, band) > 0.45) s.light(x + 8, band * CELL + y0, CELL - 16, h, noise(bay, band + 4) > 0.5 ? '#ffd58c' : '#dcecf5');
+    };
+
+    // One long band of windows between solid strips
+    let y = BAND.ribbon * CELL;
+    s.rect(x, y + 56, CELL, 116, '#e9e7e1', 0.8);
+    s.rect(x, y + 62, CELL, 104, '#2b3a45', 0.15, 0.25);
+    s.rect(x, y + 62, CELL, 30, '#40535f');
+    for (let k = 0; k < 4; k++) s.rect(x + k * 64, y + 62, k ? 4 : 12, 104, '#e6e4de', 0.7);
+    if (bay % 3 === 1) drawAircon(s, x + 90, y + 126);
+    s.rect(x, y + 172, CELL, 8, '#c9c5bb', 1);
+    s.weather(x, y + 180, bay + 61, 6);
+    lit(BAND.ribbon, 64, 98);
+
+    // Glass wall
+    y = BAND.glass * CELL;
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        const v = noise(bay * 4 + c, r + 2);
+        s.rect(x + c * 64, y + 30 + r * 57, 64, 57, v > 0.6 ? '#4f6d86' : v > 0.3 ? '#435f78' : '#38526a', 0.4, 0.12);
+        s.rect(x + c * 64, y + 30 + r * 57, 64, 3, '#8fa1ae', 0.7);
+        s.rect(x + c * 64, y + 30 + r * 57, 3, 57, '#8fa1ae', 0.7);
+      }
+    }
+    s.rect(x, y, CELL, 30, '#efeee9', 1);
+    lit(BAND.glass, 34, 214);
+
+    // A framed window in each bay
+    y = BAND.windows * CELL;
+    s.weather(x, y, bay + 83, 6);
+    drawWindow(s, x + 46, y + 62, CELL - 92, 112, bay + 19, bay % 2 === 0);
+    if (bay % 3 === 0) drawAircon(s, x + 98, y + 192);
+
+    // Plain glass storefront without a name board
+    y = BAND.storefront * CELL;
+    s.rect(x, y + 60, CELL, CELL - 60, '#26343d', 0.1, 0.18);
+    for (const k of [0, 84, 168]) s.rect(x + k, y + 60, 6, CELL - 60, '#c9cdcd', 0.8);
+    s.rect(x, y + CELL - 22, CELL, 22, '#8d877a', 0.8);
+    s.light(x + 8, y + 64, CELL - 16, CELL - 92, '#fff0c9');
+  }
+}
+
 function drawShops(): THREE.MeshStandardMaterial {
-  const s = new Sheet();
+  const s = new Sheet(BANDS.commercial);
+  drawConfirmedBands(s);
   for (let bay = 0; bay < BAYS; bay++) {
     const x = bay * CELL;
     for (const band of [BAND.upperA, BAND.upperB]) {
@@ -221,7 +278,7 @@ function drawShops(): THREE.MeshStandardMaterial {
 }
 
 function drawHouses(): THREE.MeshStandardMaterial {
-  const s = new Sheet();
+  const s = new Sheet(BANDS.house);
   for (let bay = 0; bay < BAYS; bay++) {
     const x = bay * CELL;
     for (const band of [BAND.upperA, BAND.upperB, BAND.ground]) {
@@ -273,17 +330,19 @@ export function pushTownWalls(
   topY: number,
   tint: THREE.Color,
   hash: number,
-  roleOf: (edge: number) => WallRole
+  roleOf: (edge: number) => WallRole,
+  confirmed?: ConfirmedFacade
 ): void {
   const floors = Math.max(1, Math.round((topY - groundY) / FLOOR_M));
   const floorM = (topY - groundY) / floors;
-  const pad = 1.5 / (BANDS * CELL);
+  const bands = BANDS[kind];
+  const pad = 1.5 / (bands * CELL);
   const quad = (
     f: ReturnType<typeof wallFrame>, y0: number, y1: number, u0: number, u1: number, band: number, shade0: number, shade1: number
   ) => {
     const { left: l, right: r } = f;
-    const v0 = 1 - (band + 1) / BANDS + pad;
-    const v1 = 1 - band / BANDS - pad;
+    const v0 = 1 - (band + 1) / bands + pad;
+    const v1 = 1 - band / bands - pad;
     out.positions.push(l.x, y0, l.z, r.x, y0, r.z, r.x, y1, r.z, l.x, y0, l.z, r.x, y1, r.z, l.x, y1, l.z);
     out.uvs.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
     for (const s of [shade0, shade0, shade1, shade0, shade1, shade1]) out.colors.push(tint.r * s, tint.g * s, tint.b * s);
@@ -298,14 +357,77 @@ export function pushTownWalls(
     const start = Math.floor(noise(hash * 97, i) * BAYS);
     const u0 = start / BAYS;
     const u1 = (start + (role === 'party' ? f.len / BAY_M[kind] : bays)) / BAYS;
-    const upper = hash > 0.5 ? BAND.upperA : BAND.upperB;
+    // Balconies are added as solid shapes in front of a window band
+    const upper = !confirmed
+      ? hash > 0.5 ? BAND.upperA : BAND.upperB
+      : BAND[confirmed.style === 'balcony' ? 'ribbon' : confirmed.style];
+    const ground = !confirmed ? BAND.ground : confirmed.storefront ? BAND.storefront : BAND.plain;
     if (bottomY < groundY) quad(f, bottomY, groundY, u0, u0, BAND.plain, 0.7, 0.78);
     for (let k = 0; k < floors; k++) {
       // Shops show their goods only to the street; their other ground-floor walls are usually plain
       const band =
-        role === 'party' || (kind === 'commercial' && role === 'side' && k === 0) ? BAND.plain : k === 0 ? BAND.ground : upper;
+        role === 'party' || (kind === 'commercial' && role === 'side' && k === 0) ? BAND.plain : k === 0 ? ground : upper;
       quad(f, groundY + k * floorM, groundY + (k + 1) * floorM, u0, u1, band, k === 0 ? 0.8 : 1, 1);
     }
+  }
+}
+
+export type WallFrame = ReturnType<typeof wallFrame>;
+
+/** Colored box turned to face along a wall. Size is [along, up, out]. */
+export function orientedBox(size: number[], center: number[], along: Point, color: THREE.ColorRepresentation): THREE.BufferGeometry {
+  const box = new THREE.BoxGeometry(size[0], size[1], size[2]);
+  const g = box.toNonIndexed();
+  box.dispose();
+  g.rotateY(-Math.atan2(along.z, along.x));
+  g.translate(center[0], center[1], center[2]);
+  const c = new THREE.Color(color);
+  const colors = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < colors.length; i += 3) c.toArray(colors, i);
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return g;
+}
+
+/** Solid-fronted balcony along each upper floor of a wall */
+export function balconies(f: WallFrame, groundY: number, topY: number, depth: number, color: THREE.Color): THREE.BufferGeometry[] {
+  const floors = Math.max(1, Math.round((topY - groundY) / FLOOR_M));
+  const floorM = (topY - groundY) / floors;
+  const along = { x: (f.right.x - f.left.x) / f.len, z: (f.right.z - f.left.z) / f.len };
+  const out: THREE.BufferGeometry[] = [];
+  for (let k = 1; k < floors; k++) {
+    const y = groundY + k * floorM;
+    out.push(orientedBox(
+      [f.len - 0.3, 1.05, depth],
+      [(f.left.x + f.right.x) / 2 + (f.nx * depth) / 2, y + 0.35, (f.left.z + f.right.z) / 2 + (f.nz * depth) / 2],
+      along,
+      color
+    ));
+  }
+  return out;
+}
+
+/** Closed roll-up shutters between posts along the ground floor */
+export function pushShutters(
+  out: { positions: number[]; uvs: number[]; colors: number[] },
+  f: WallFrame,
+  groundY: number,
+  floorM: number,
+  color: THREE.Color
+): void {
+  const bays = Math.max(1, Math.round(f.len / BAY_M.commercial));
+  const w = f.len / bays;
+  const ax = (f.right.x - f.left.x) / f.len;
+  const az = (f.right.z - f.left.z) / f.len;
+  const y1 = groundY + floorM * 0.78;
+  for (let i = 0; i < bays; i++) {
+    const p = (d: number) => [f.left.x + ax * d + f.nx * 0.04, f.left.z + az * d + f.nz * 0.04];
+    const [lx, lz] = p(i * w + 0.2);
+    const [rx, rz] = p((i + 1) * w - 0.2);
+    out.positions.push(lx, groundY, lz, rx, groundY, rz, rx, y1, rz, lx, groundY, lz, rx, y1, rz, lx, y1, lz);
+    // The metal sheet's ribs run up its picture, so it is turned a quarter to make the slats level
+    const t = floorM * 0.78 * 0.5;
+    out.uvs.push(0, 0, 0, w * 0.25, t, w * 0.25, 0, 0, t, w * 0.25, t, 0);
+    for (let k = 0; k < 6; k++) out.colors.push(color.r, color.g, color.b);
   }
 }
 

@@ -3,7 +3,8 @@
     "floors": 3,
     "wallColor": "#8a4038",
     "source": "photo",
-    "note": "Sign reads Espino Bldg. 1980. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_30.jpg"
+    "note": "Sign reads Espino Bldg. 1980. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_30.jpg",
+    "facade": "ribbon"
   },
   "2d16445d-f9f3-4043-857d-87f5e9241be1": {
     "floors": 3,
@@ -11,7 +12,8 @@
     "class": "commercial",
     "roof": "flat",
     "source": "photo",
-    "note": "Rounded corner building, J-A-A Money Changer in Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_28.jpg"
+    "note": "Rounded corner building, J-A-A Money Changer in Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_28.jpg",
+    "facade": "windows"
   },
   "c21985ee-3cfa-49fe-bbff-eeb5eb245efc": {
     "floors": 4,
@@ -19,7 +21,8 @@
     "source": "photo",
     "note": "Sign reads JVF Building. Four floors in the photo; height from the highest satellite readings. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:8236Dagupan_City_Downtown_District_33.jpg",
     "height": 11.3,
-    "class": "commercial"
+    "class": "commercial",
+    "facade": "ribbon"
   },
   "5c34875c-e2fc-40ac-be7f-55d0dd4b4623": {
     "wallColor": "#b0735f",
@@ -35,80 +38,85 @@
   "f91ca253-9ebd-48e0-be2f-88845ffb0583": {
     "wallColor": "#aaa69c",
     "source": "photo",
-    "note": "Next to the Espino Building. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_31.jpg"
+    "note": "Next to the Espino Building. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_31.jpg",
+    "facade": "balcony"
   },
   "e692da8f-6950-4fdc-9572-21d86badb9a6": {
     "wallColor": "#55534f",
     "class": "commercial",
     "source": "photo",
-    "note": "Dark concrete corner facing J-A-A. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_26.jpg"
+    "note": "Dark concrete corner facing J-A-A. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_26.jpg",
+    "facade": "ribbon"
   },
   "838ffa3a-1dff-4bab-98a7-1ae045ef966f": {
     "wallColor": "#b8ab94",
     "class": "commercial",
     "source": "photo",
-    "note": "Beige shop block next to J-A-A. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_28.jpg"
+    "note": "Beige shop block next to J-A-A. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_28.jpg",
+    "facade": "windows"
   },
   "453c48a6-4d4d-476f-a3a1-604f4ad0503c": {
     "wallColor": "#a89e90",
     "accentColor": "#c8202c",
     "class": "commercial",
     "source": "photo",
-    "note": "Jollibee, west part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1624163755680174"
+    "note": "Jollibee, west part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1624163755680174",
+    "facade": "windows",
+    "ground": "glass"
   },
   "05a1b3b0-14b0-4638-9ec0-ae0f7ca3cc0c": {
     "wallColor": "#a89e90",
     "accentColor": "#c8202c",
     "class": "commercial",
     "source": "photo",
-    "note": "Jollibee, east part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1531389002325339"
+    "note": "Jollibee, east part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1531389002325339",
+    "facade": "windows",
+    "ground": "glass"
   },
   "324db308-146d-4825-a97e-23ab13b59021": {
     "wallColor": "#cfd6df",
     "floors": 4,
     "class": "commercial",
     "source": "photo",
-    "note": "Glass-fronted office with SAFC sign. Seen Jan 2026: https://www.mapillary.com/app/?pKey=734121976174715"
+    "note": "Glass-fronted office with SAFC sign. Seen Jan 2026: https://www.mapillary.com/app/?pKey=734121976174715",
+    "facade": "glass",
+    "ground": "glass"
   },
   "bced9c47-9584-417e-9805-3d062a81936f": {
     "wallColor": "#7fe0c0",
     "floors": 4,
     "class": "commercial",
     "source": "photo",
-    "note": "Mint-green apartments. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1600827494386746"
+    "note": "Mint-green apartments. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1600827494386746",
+    "facade": "windows"
   },
   "47f81bd1-4df7-4203-bd45-8993fc05e689": {
     "wallColor": "#e3dcc6",
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Cream corner building with long balconies. Seen Jan 2026: https://www.mapillary.com/app/?pKey=866317579551389"
+    "note": "Cream corner building with long balconies. Seen Jan 2026: https://www.mapillary.com/app/?pKey=866317579551389",
+    "facade": "balcony"
   },
   "fae6e3c1-fb76-4b25-b215-fff7f97f4e48": {
     "wallColor": "#e9ebee",
-    "accentColor": "#d9a514",
     "floors": 5,
     "class": "school",
     "roof": "flat",
     "source": "photo",
-    "note": "University of Luzon. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1454029022971210"
+    "note": "University of Luzon. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1454029022971210",
+    "facade": "ribbon",
+    "model": "luzon-entrance"
   },
   "3cd0d4ce-897b-404d-a1be-811d0db9b5b0": {
     "wallColor": "#e9ebee",
-    "accentColor": "#d9a514",
     "floors": 5,
     "class": "school",
     "roof": "flat",
     "source": "photo",
-    "note": "University of Luzon, east wing. Seen Jan 2026: https://www.mapillary.com/app/?pKey=882914931235358"
-  },
-  "f00c46ea-203e-47a3-ba03-1362a5bf1cd4": {
-    "wallColor": "#cfd6cc",
-    "accentColor": "#3f7a5a",
-    "floors": 2,
-    "class": "commercial",
-    "source": "photo",
-    "note": "Pale shops with green shutters. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1649496132721926"
+    "note": "University of Luzon, east wing. Seen Jan 2026: https://www.mapillary.com/app/?pKey=882914931235358",
+    "facade": "ribbon",
+    "model": "luzon-panel"
   },
   "18c7b612-8c23-4cd4-aa0a-f973d4caa78f": {
     "wallColor": "#cfd6cc",
@@ -116,7 +124,9 @@
     "floors": 2,
     "class": "commercial",
     "source": "photo",
-    "note": "Pale shops with green shutters. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1466637928326626"
+    "note": "Pale shops with green shutters. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1466637928326626",
+    "facade": "windows",
+    "shutterColor": "#4f8f73"
   },
   "db1863cc-df61-4828-b35c-f49e8f062087": {
     "wallColor": "#8a5238",
@@ -124,7 +134,8 @@
     "floors": 4,
     "class": "commercial",
     "source": "photo",
-    "note": "Rounded brown corner building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1436834937881904"
+    "note": "Rounded brown corner building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1436834937881904",
+    "facade": "balcony"
   },
   "1a90cfca-673f-4082-9b63-9574af50bc53": {
     "wallColor": "#8a5238",
@@ -132,7 +143,8 @@
     "floors": 4,
     "class": "commercial",
     "source": "photo",
-    "note": "Brown building, east part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=741544529014425"
+    "note": "Brown building, east part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=741544529014425",
+    "facade": "balcony"
   },
   "bac0d96c-43c5-467a-ba8d-4e180874bb3c": {
     "wallColor": "#c9c6c0",
@@ -140,28 +152,32 @@
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Pale building with orange panels. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1423011012867792"
+    "note": "Pale building with orange panels. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1423011012867792",
+    "facade": "windows"
   },
   "5fc64cde-dbc9-4409-a243-a8cae2fa9c57": {
     "wallColor": "#2a8f68",
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Green appliance store. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1389470712633027"
+    "note": "Green appliance store. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1389470712633027",
+    "facade": "ribbon"
   },
   "47b62b5b-3a28-48aa-8e3c-520d97ebc70d": {
     "wallColor": "#d9b254",
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Yellow building with round balconies. Seen Jan 2026: https://www.mapillary.com/app/?pKey=862724043220131"
+    "note": "Yellow building with round balconies. Seen Jan 2026: https://www.mapillary.com/app/?pKey=862724043220131",
+    "facade": "balcony"
   },
   "564e3d19-3bca-4514-a03a-f2d26df0ed6f": {
     "wallColor": "#a9adae",
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Gray building with balconies. Seen Jan 2026: https://www.mapillary.com/app/?pKey=941524332161677"
+    "note": "Gray building with balconies. Seen Jan 2026: https://www.mapillary.com/app/?pKey=941524332161677",
+    "facade": "balcony"
   },
   "95afc9a4-2fbc-4604-8740-3ad57b81e1f3": {
     "wallColor": "#b9b46a",
@@ -169,14 +185,16 @@
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Yellow-green Honda dealer. Seen Jan 2026: https://www.mapillary.com/app/?pKey=866926036110221"
+    "note": "Yellow-green Honda dealer. Seen Jan 2026: https://www.mapillary.com/app/?pKey=866926036110221",
+    "facade": "balcony"
   },
   "9e882cd1-74b7-4d1b-bd0b-22b4b3758b88": {
     "wallColor": "#a5a196",
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Old gray concrete building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=906340341790298"
+    "note": "Old gray concrete building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=906340341790298",
+    "facade": "balcony"
   },
   "f7bdbcbb-d7b0-4100-a4c2-154937f43452": {
     "wallColor": "#e4e2dc",
@@ -184,14 +202,16 @@
     "floors": 4,
     "class": "commercial",
     "source": "photo",
-    "note": "White building with BDO bank. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1874860206468413"
+    "note": "White building with BDO bank. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1874860206468413",
+    "facade": "ribbon"
   },
   "e0c51491-de57-4c67-8a12-b5d73373a3b5": {
     "wallColor": "#a5a49f",
     "floors": 4,
     "class": "commercial",
     "source": "photo",
-    "note": "Gray building with round columns. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2319597788523655"
+    "note": "Gray building with round columns. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2319597788523655",
+    "facade": "balcony"
   },
   "f063a943-b91d-4068-9443-98831203b827": {
     "wallColor": "#e6eaec",
@@ -199,7 +219,8 @@
     "floors": 2,
     "class": "commercial",
     "source": "photo",
-    "note": "White and blue pawnshop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=25846114235076681"
+    "note": "White and blue pawnshop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=25846114235076681",
+    "facade": "ribbon"
   },
   "fa35ac45-dd14-43fa-b7db-166426919e86": {
     "wallColor": "#e6eaec",
@@ -207,7 +228,8 @@
     "floors": 2,
     "class": "commercial",
     "source": "photo",
-    "note": "White and blue pawnshop, east part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1604401787241545"
+    "note": "White and blue pawnshop, east part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1604401787241545",
+    "facade": "ribbon"
   },
   "7c946571-0ed3-409f-b469-38e340e6e615": {
     "wallColor": "#b9c9bd",
@@ -215,35 +237,40 @@
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Green and brick building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1302251911663043"
+    "note": "Green and brick building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1302251911663043",
+    "facade": "windows"
   },
   "18f9b7b6-bcea-4763-b6f4-a3064a63b13e": {
     "wallColor": "#d98a45",
     "floors": 2,
     "class": "commercial",
     "source": "photo",
-    "note": "Orange upper floor over shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1903017650580773"
+    "note": "Orange upper floor over shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1903017650580773",
+    "facade": "windows"
   },
   "7457d385-60aa-4e26-afe7-56a43f6c2464": {
     "wallColor": "#a95a62",
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Red-tiled corner building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2751548408513375"
+    "note": "Red-tiled corner building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2751548408513375",
+    "facade": "balcony"
   },
   "0fdf4d0c-db82-404f-aeda-424f545359e3": {
     "wallColor": "#b08a4e",
     "floors": 4,
     "class": "commercial",
     "source": "photo",
-    "note": "Gold-tiled building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1572328860582924"
+    "note": "Gold-tiled building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1572328860582924",
+    "facade": "windows"
   },
   "acef0239-69bb-4291-a652-b855fe0382ca": {
     "wallColor": "#d9d6ce",
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Long pale building with plants. Seen Jan 2026: https://www.mapillary.com/app/?pKey=875298878680585"
+    "note": "Long pale building with plants. Seen Jan 2026: https://www.mapillary.com/app/?pKey=875298878680585",
+    "facade": "ribbon"
   },
   "619cd160-2f4d-4a4f-80d1-ab15cbf63428": {
     "wallColor": "#a98562",
@@ -251,41 +278,48 @@
     "floors": 2,
     "class": "commercial",
     "source": "photo",
-    "note": "Long wooden row of shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=26200732039532391"
+    "note": "Long wooden row of shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=26200732039532391",
+    "facade": "windows"
   },
   "22a3a4c9-3b7d-4d7b-b0dc-cf4bf3ff9875": {
     "wallColor": "#dfe5dc",
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "White and pale green shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=866608212929186"
+    "note": "White and pale green shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=866608212929186",
+    "facade": "windows"
   },
   "e7960484-37e9-4d18-bfe5-bac1fb6e765b": {
     "wallColor": "#dcdad2",
     "floors": 4,
     "class": "commercial",
     "source": "photo",
-    "note": "White banded corner building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1215913010083912"
+    "note": "White banded corner building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1215913010083912",
+    "facade": "balcony"
   },
   "856d7cbd-3cc3-4973-be36-971b7e0e9d9c": {
     "wallColor": "#eef0f0",
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "White building with curved front. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2183977485343249"
+    "note": "White building with curved front. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2183977485343249",
+    "facade": "ribbon"
   },
   "47f2088a-b344-4b12-bfee-50fdb0fd16b8": {
     "wallColor": "#3a3a3d",
     "class": "commercial",
     "source": "photo",
-    "note": "Black building with convenience store. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1598130941378132"
+    "note": "Black building with convenience store. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1598130941378132",
+    "facade": "windows"
   },
   "df0c2326-58af-4d3e-8f8a-787978ed8176": {
     "wallColor": "#c9d63f",
     "accentColor": "#7a1f35",
     "class": "commercial",
     "source": "photo",
-    "note": "Lime-green shops with dark red shutters. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1961656731415339"
+    "note": "Lime-green shops with dark red shutters. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1961656731415339",
+    "facade": "windows",
+    "shutterColor": "#7a1f35"
   },
   "2d85a9e3-4fe9-4562-8984-e1ddf1468e03": {
     "wallColor": "#c9d63f",
@@ -293,26 +327,31 @@
     "floors": 2,
     "class": "commercial",
     "source": "photo",
-    "note": "Lime-green shops with dark red shutters. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1190278316611355"
+    "note": "Lime-green shops with dark red shutters. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1190278316611355",
+    "facade": "windows",
+    "shutterColor": "#7a1f35"
   },
   "990174f9-239b-470d-b751-9f48b5467634": {
     "wallColor": "#cdbd93",
     "floors": 2,
     "class": "commercial",
     "source": "photo",
-    "note": "Beige building with arched windows. Seen Jan 2026: https://www.mapillary.com/app/?pKey=741451155701782"
+    "note": "Beige building with arched windows. Seen Jan 2026: https://www.mapillary.com/app/?pKey=741451155701782",
+    "facade": "windows"
   },
   "62b0bcb9-f329-47d6-a05b-68cd92f862b1": {
     "wallColor": "#cfccc6",
     "class": "commercial",
     "source": "photo",
-    "note": "White laundry shop building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2071018380419330"
+    "note": "White laundry shop building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2071018380419330",
+    "facade": "windows"
   },
   "1c896e90-d2e6-47aa-ae3b-50d5ed6b08db": {
     "wallColor": "#cdc6bc",
     "class": "commercial",
     "source": "photo",
-    "note": "Dry goods store. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1471340464595861"
+    "note": "Dry goods store. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1471340464595861",
+    "facade": "windows"
   },
   "5cb11bab-8fa2-4ec7-a809-718f0c421324": {
     "wallColor": "#7f9a8c",
@@ -320,62 +359,72 @@
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Green building with maroon trim. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1542803633439581"
+    "note": "Green building with maroon trim. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1542803633439581",
+    "facade": "windows"
   },
   "aa41058f-f4b6-4a8a-b126-77bdda285174": {
     "wallColor": "#bdb6ae",
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Appliance center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1378869740220802"
+    "note": "Appliance center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1378869740220802",
+    "facade": "ribbon",
+    "ground": "glass"
   },
   "f0f4fab1-bd11-42d6-a2af-a9c2303b82c9": {
     "wallColor": "#9c968f",
     "floors": 4,
     "class": "commercial",
     "source": "photo",
-    "note": "Weathered gray building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1543288746725170"
+    "note": "Weathered gray building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1543288746725170",
+    "facade": "balcony"
   },
   "c5f265f0-1fac-48ba-9c43-a6da83495e81": {
     "wallColor": "#d9b07a",
     "floors": 3,
     "class": "commercial",
     "source": "photo",
-    "note": "Peach building with ornate windows. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1599565201176143"
+    "note": "Peach building with ornate windows. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1599565201176143",
+    "facade": "windows"
   },
   "468d8043-7e29-47c6-bede-3c97f4ed3923": {
     "wallColor": "#d5d3d0",
     "class": "commercial",
     "source": "photo",
-    "note": "Long white row of shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=887160680704222"
+    "note": "Long white row of shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=887160680704222",
+    "facade": "ribbon"
   },
   "96e69ae9-9d1a-4b3c-b54b-51f6aa82b6ee": {
     "wallColor": "#c9bda6",
     "floors": 2,
     "class": "commercial",
     "source": "photo",
-    "note": "Beige house over shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1498789495580490"
+    "note": "Beige house over shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1498789495580490",
+    "facade": "ribbon"
   },
   "c3170031-6d71-44bf-93c2-731db0e09927": {
     "wallColor": "#8d8b90",
     "floors": 2,
     "class": "commercial",
     "source": "photo",
-    "note": "Gray auto supply shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=3080193232172528"
+    "note": "Gray auto supply shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=3080193232172528",
+    "facade": "ribbon"
   },
   "d2f09646-cbd9-4c44-979c-789e6e9669a6": {
     "wallColor": "#a39a90",
     "floors": 2,
     "class": "commercial",
     "source": "photo",
-    "note": "Gray-brown row of shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=881178591284939"
+    "note": "Gray-brown row of shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=881178591284939",
+    "facade": "ribbon"
   },
   "6c9b4495-2f90-43dd-8d6f-f191f7274bd4": {
     "wallColor": "#e4e8e2",
     "accentColor": "#1f8a63",
     "class": "hospital",
     "source": "photo",
-    "note": "Nazareth General Hospital. Seen Jan 2026: https://www.mapillary.com/app/?pKey=916276800929870"
+    "note": "Nazareth General Hospital. Seen Jan 2026: https://www.mapillary.com/app/?pKey=916276800929870",
+    "facade": "ribbon"
   },
   "f888ecbc-d48f-4676-a008-b783ca0f5d84": {
     "wallColor": "#e3b45f",
@@ -383,6 +432,7 @@
     "floors": 4,
     "class": "commercial",
     "source": "photo",
-    "note": "YMCA building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1435684054843076"
+    "note": "YMCA building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1435684054843076",
+    "facade": "windows"
   }
 }

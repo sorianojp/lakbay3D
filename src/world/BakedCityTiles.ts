@@ -37,6 +37,11 @@ interface BakedBuilding {
   l?: string;
   /** Confirmed wall color */
   w?: string;
+  /** Confirmed look of the upper floors, and of the ground floor when it is not shuttered */
+  u?: string;
+  g?: string;
+  /** Confirmed shutter color */
+  t?: string;
   /** Confirmed color of the roof edge and shop awnings */
   a?: string;
   /** Overture building class, name, roof shape and minimum height */
@@ -135,7 +140,7 @@ export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projectio
       for (let i = 2; i < flat.length; i++) flat[i] += flat[i - 2];
       return toLocal(flat);
     })),
-    props: { baked: true, render_height: b.h, render_min_height: b.m ?? 0, class: b.c, name: b.n, roof: b.f, colour: b.w, accent: b.a, confirmed: b.k === 1, model: b.l },
+    props: { baked: true, render_height: b.h, render_min_height: b.m ?? 0, class: b.c, name: b.n, roof: b.f, colour: b.w, accent: b.a, facade: b.u, ground: b.g, shutter: b.t, confirmed: b.k === 1, model: b.l },
   }));
   data.roads = [];
   data.roadNames = [];

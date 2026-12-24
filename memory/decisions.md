@@ -72,3 +72,6 @@
 ## 2026-12-24 — Mapillary, Not Google Street View
 - **Why:** Google's Street View guidelines forbid creating data from its images, with no exceptions for nonprofit use. Mapillary photos are CC BY-SA 4.0 and cover Perez Boulevard, Tapuac Road, MacArthur Highway and Jose de Venecia Avenue (4,221 downtown photos, nearly all January 2026). Photos are not stored in the project; each record links to its photo, and the app credits Mapillary.
 - Heights are not measured from these photos: camera positions are a few meters off sideways, so scale is wrong. Floor counts are used instead.
+
+## 2026-12-24 — Shared Facade Styles for Photo-Matched Buildings
+- **Why:** four upper-floor styles (`windows`, `ribbon`, `balcony`, `glass`) plus shutters or glass at street level cover most Perez Boulevard buildings and can be reused on other streets. Only landmarks get custom shapes. A building with a `facade` never gets invented shop signs.

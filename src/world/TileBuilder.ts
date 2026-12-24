@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCathedral } from '../regions/pangasinan/dagupan/cathedral';
+import { buildLuzonFront } from '../regions/pangasinan/dagupan/universityOfLuzon';
 import { EXPLORER_CONFIG } from '../config';
 import { LocalProjection } from '../geo/projection';
 import { BuildingKind, classifyBuilding, parseHexColor } from './BuildingClassifier';
@@ -8,7 +9,7 @@ import { ProjectedOverpassData } from './OverpassEnricher';
 import { buildBankWalls, buildCutFace, buildLandMask, buildWaterSurface, findBankEdges } from './LevelWater';
 import { pointInPolygon, signedArea } from '../geo/polygon';
 import { RoofPatch, colorRoofsFromPhoto } from './RoofColors';
-import { CANOPY_HEIGHT, WallRole, pushCanopy, pushTownWalls, wallFrame } from './Facades';
+import { CANOPY_HEIGHT, ConfirmedFacade, FACADE_STYLES, WallRole, balconies, pushCanopy, pushShutters, pushTownWalls, wallFrame } from './Facades';
 import { provinceEdges } from '../regions/pangasinan/clip';
 import { FacadeMaterialSet } from './ProceduralTextures';
 import { RawGraphRoad, SolvedRoadGraph, buildSolvedRoadGraph, samplePointAtDist } from './RoadGraph';
@@ -2995,7 +2996,10 @@ function buildRealisticBuildings(
     if (wantsPitched && isBakedBuilding) topY = Math.max(Math.min(topY, groundY + 2.5), topY - peakH * 0.6);
 
     // 2. Walls, with floors counted up from street level
-    if (isTownKind(profile.kind) && effectiveMinH <= 0.3 && b.rings.length === 1) {
+    const style = FACADE_STYLES.find((s) => s === b.props['facade']);
+    const confirmed: ConfirmedFacade | undefined = style && { style, storefront: b.props['ground'] === 'glass' };
+    const townKind = confirmed ? 'commercial' : isTownKind(profile.kind) ? profile.kind : null;
+    if (townKind && effectiveMinH <= 0.3 && b.rings.length === 1) {
       const area = signedArea(outer);
       const roles = outer.map((p, i): WallRole => {
         const f = wallFrame(p, outer[(i + 1) % outer.length], area);
@@ -3022,8 +3026,25 @@ function buildRealisticBuildings(
         });
         if (best >= 0) roles[best] = 'front';
       }
-      pushTownWalls(bucket, profile.kind, outer, area, bottomY, groundY, topY, wallTint, hash, (i) => roles[i]);
-      if (profile.kind === 'commercial' && topY - groundY > 3) {
+      pushTownWalls(buckets[townKind], townKind, outer, area, bottomY, groundY, topY, wallTint, hash, (i) => roles[i], confirmed);
+      if (confirmed) {
+        const floorM = (topY - groundY) / Math.max(1, Math.round((topY - groundY) / 3.2));
+        const shutter = new THREE.Color(parseHexColor(b.props['shutter']) ?? 0x7d8184);
+        const fronts = outer
+          .map((p, i) => ({ role: roles[i], f: wallFrame(p, outer[(i + 1) % outer.length], area) }))
+          .filter(({ role, f }) => role === 'front' && f.len >= 2.5)
+          .map(({ f }) => f)
+          .sort((p, q) => q.len - p.len);
+        for (const f of fronts) {
+          if (!confirmed.storefront) pushShutters(canopies, f, groundY, floorM, shutter);
+          const overRoad = isPointOnDrivableRoad((f.left.x + f.right.x) / 2 + f.nx, (f.left.z + f.right.z) / 2 + f.nz, roadClearanceSegs, 0.1);
+          if (style === 'balcony' && !overRoad) flatRoofGeos.push(...balconies(f, groundY, topY, 0.9, wallTint));
+        }
+        const part = b.props['model'];
+        if ((part === 'luzon-entrance' || part === 'luzon-panel') && fronts.length > 0) {
+          flatRoofGeos.push(...buildLuzonFront(part, fronts[0], groundY, topY));
+        }
+      } else if (townKind === 'commercial' && topY - groundY > 3) {
         accentColor.setHex(confirmedAccent ?? [0x9aa0a2, 0x7c5a48, 0x3f6b55, 0x8f3b30, 0x44627f][Math.floor(((hash * 31.3) % 1) * 5)]);
         roles.forEach((role, i) => {
           const f = wallFrame(outer[i], outer[(i + 1) % outer.length], area);

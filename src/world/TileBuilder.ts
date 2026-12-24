@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCathedral } from '../regions/pangasinan/dagupan/cathedral';
 import { EXPLORER_CONFIG } from '../config';
 import { LocalProjection } from '../geo/projection';
-import { BuildingKind, classifyBuilding } from './BuildingClassifier';
+import { BuildingKind, classifyBuilding, parseHexColor } from './BuildingClassifier';
 import { ProjectedOverpassData } from './OverpassEnricher';
 import { buildBankWalls, buildCutFace, buildLandMask, buildWaterSurface, findBankEdges } from './LevelWater';
 import { pointInPolygon, signedArea } from '../geo/polygon';
@@ -2971,6 +2971,8 @@ function buildRealisticBuildings(
       continue;
     }
 
+    const confirmedAccent = parseHexColor(b.props['accent']);
+
     // 1. Decide the roof first: measured heights reach into a pitched roof, so its walls end lower
     let builtPitched = false;
     const maxPitchedSpan = isBakedBuilding && (profile.kind === 'commercial' || profile.kind === 'house') ? 42 : 26;
@@ -3022,7 +3024,7 @@ function buildRealisticBuildings(
       }
       pushTownWalls(bucket, profile.kind, outer, area, bottomY, groundY, topY, wallTint, hash, (i) => roles[i]);
       if (profile.kind === 'commercial' && topY - groundY > 3) {
-        accentColor.setHex([0x9aa0a2, 0x7c5a48, 0x3f6b55, 0x8f3b30, 0x44627f][Math.floor(((hash * 31.3) % 1) * 5)]);
+        accentColor.setHex(confirmedAccent ?? [0x9aa0a2, 0x7c5a48, 0x3f6b55, 0x8f3b30, 0x44627f][Math.floor(((hash * 31.3) % 1) * 5)]);
         roles.forEach((role, i) => {
           const f = wallFrame(outer[i], outer[(i + 1) % outer.length], area);
           if (role !== 'front' || f.len < 2.5) return;
@@ -3096,7 +3098,8 @@ function buildRealisticBuildings(
       if (height >= 8 && outer.length <= 14) {
         const parapetH = height >= 30 ? 1.0 : 0.65;
         const overhang = height >= 16 ? 0.3 : 0.22;
-        pushRoofCorniceAndParapet(flatRoofGeos, outer, topY, parapetH, overhang, wallTint);
+        const edgeTint = confirmedAccent === null ? wallTint : new THREE.Color(confirmedAccent);
+        pushRoofCorniceAndParapet(flatRoofGeos, outer, topY, parapetH, overhang, edgeTint);
       }
     }
 

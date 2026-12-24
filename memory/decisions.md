@@ -68,3 +68,7 @@
 
 ## 2026-12-24 — Line Up The Height Grid Before Sampling
 - **Why:** Google's height grid sits about 2 to 5 m north of the building outlines, and up to 3 m east or west, varying by area. `sampleHeights` measures this per 2 km block and corrects for it. It gives more buildings a measured height, but does not reduce the average error (about 2.7 m against 43 buildings with mapped floors). Heights are not rescaled to fit those floors, because 43 buildings are too few.
+
+## 2026-12-24 — Mapillary, Not Google Street View
+- **Why:** Google's Street View guidelines forbid creating data from its images, with no exceptions for nonprofit use. Mapillary photos are CC BY-SA 4.0 and cover Perez Boulevard, Tapuac Road, MacArthur Highway and Jose de Venecia Avenue (4,221 downtown photos, nearly all January 2026). Photos are not stored in the project; each record links to its photo, and the app credits Mapillary.
+- Heights are not measured from these photos: camera positions are a few meters off sideways, so scale is wrong. Floor counts are used instead.

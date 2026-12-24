@@ -200,7 +200,7 @@ const MIN_HEIGHT_M = 2.6;
 const FALLBACK_HEIGHT_M = 4;
 
 const MODELS = ['dagupan-cathedral']; // drawn in src/regions/pangasinan/dagupan/
-const OVERRIDE_FIELDS = ['height', 'floors', 'wallColor', 'class', 'roof', 'model', 'name', 'source', 'note'];
+const OVERRIDE_FIELDS = ['height', 'floors', 'wallColor', 'accentColor', 'class', 'roof', 'model', 'name', 'source', 'note'];
 
 /** Problems in overrides/buildings.json, as readable messages */
 export function checkBuildingOverrides(overrides, buildings) {
@@ -212,7 +212,9 @@ export function checkBuildingOverrides(overrides, buildings) {
     if (o.height !== undefined && !(o.height > 1 && o.height < 200)) bad.push('height must be in meters');
     if (o.floors !== undefined && !(Number.isInteger(o.floors) && o.floors > 0 && o.floors < 60)) bad.push('floors must be a whole number');
     if (o.model !== undefined && !MODELS.includes(o.model)) bad.push('no such model');
-    if (o.wallColor !== undefined && !/^#[0-9a-f]{6}$/i.test(o.wallColor)) bad.push('wallColor must look like #d8c9a0');
+    for (const k of ['wallColor', 'accentColor']) {
+      if (o[k] !== undefined && !/^#[0-9a-f]{6}$/i.test(o[k])) bad.push(`${k} must look like #d8c9a0`);
+    }
     return bad.map((m) => `building override ${id}: ${m}`);
   });
 }

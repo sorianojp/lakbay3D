@@ -42,7 +42,7 @@ function pointInRing(x: number, z: number, ring: Array<{ x: number; z: number }>
   return inside;
 }
 
-function parseHexColor(val: unknown): number | null {
+export function parseHexColor(val: unknown): number | null {
   if (typeof val !== 'string') return null;
   const trimmed = val.trim();
   if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) {

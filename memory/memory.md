@@ -29,6 +29,10 @@
   - `src/world/RoadGraph.ts` — Planar crossing & T-junction splitting, canonical `RoadNode`s, acute Y-fork gore clearance, degree-2 bend/width-taper transitions, 6-step Bezier curb fillets, and inscribed junction radius calculation.
   - `src/world/TileBuilder.ts` — Merged-geometry buildings (flat/ridged-hip/gabled/pyramidal roofs, cornices, rooftop tanks/beacons), unified road-graph meshes, multi-level Skyways/bridges with hammerhead piers, instanced trees/streetlights/bollards/signs/cat's-eyes.
   - `src/world/Facades.ts` — Shop and house walls drawn from one image sheet: whole floors and window bays, shopfronts on street sides, plain walls between touching buildings, and canopies.
+  - `src/world/BuildingDetails.ts` — Solid window frames, glass, sunshades, grilles, aircon units, balconies, gutters and roof edges on all building types, built in 48 m blocks within 150 m of the player (75 m on touch devices). `bayLayout()` in `Facades.ts` places both these and the painted windows, so change openings only there.
+  - `src/world/WallSheets.ts` — The same for condos, towers, malls, schools, hospitals, churches, heritage and industrial buildings: where each opening is on their repeating wall picture. The pictures, walls and 3D parts all read it.
+  - `src/world/RoadSurface.ts` — Asphalt, concrete and unpaved roads (from OSM's `surface` tag), earth shoulders, wear marks and lit road paint.
+  - `src/world/SurfaceGrain.ts` — Fine grit added in the shader to walls, roads, paint and the aerial photo.
   - `pipeline/mapillary.mjs` — Counts Mapillary street photos downtown. Needs `MAPILLARY_TOKEN` in `.env.local` (gitignored; never give it a `VITE_` prefix).
   - `src/world/StreetPoles.ts` — Power and telecom poles with hanging wires, from the baked tiles.
   - `pipeline/poles.mjs`, `pipeline/lib/poles.mjs` — `npm run city:poles` gets pole positions from Mapillary (needs the token) into `data/<city>/poles.json`; `city:bake` places them.
@@ -47,5 +51,6 @@
 - Scoped to Pangasinan on 2026-12-24. Dagupan roads (including residential streets), rivers, ponds, bridge types, terrain, water levels and about 73,000 buildings come from baked data (see `memory/logs/2026-12-24-dagupan-pipeline.md`, `2026-12-24-dagupan-terrain.md` and `2026-12-24-dagupan-buildings.md`).
 - Self-contained portable project with in-repo `memory/` and `AGENTS.md` / `CLAUDE.md` (see `memory/logs/2026-12-24-initial-setup.md`).
 - Production build (`tsc && vite build`) passes cleanly with 0 errors.
+- Near-player 3D facade parts, real road surfaces and sharper shadows were added on 2026-12-24 (see `memory/logs/2026-12-24-citywide-detail.md`).
 - Road junctions, tile borders and bridge landings were reworked on 2026-12-24 (see `memory/logs/2026-12-24-road-fixes.md`).
 - Earlier road-graph fixes (acute Y-fork gore sidewalk clamping, degree-2 bend/taper transitions, stop-line-trimmed lane markings, inscribed Yellow Box Junctions) are committed and ready for visual check across Pangasinan.

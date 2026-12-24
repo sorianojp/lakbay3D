@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { BuildingKind } from './BuildingClassifier';
 import { createTownMaterials } from './Facades';
+import { addGrain } from './SurfaceGrain';
+import { SheetKind, WALL_SHEETS, stripOpenings } from './WallSheets';
+import { setDetailNightFactor } from './BuildingDetails';
+import { RoadMaterials, createRoadMaterials } from './RoadSurface';
 
 export interface FacadeMaterialSet {
   byKind: Record<BuildingKind, THREE.MeshStandardMaterial>;
   brick: THREE.MeshStandardMaterial;
   flatRoof: THREE.MeshStandardMaterial;
   pitchedRoof: THREE.MeshStandardMaterial;
-  road: THREE.MeshStandardMaterial;
+  road: RoadMaterials;
   sidewalk: THREE.MeshStandardMaterial;
   curb: THREE.MeshStandardMaterial;
   ground: THREE.MeshStandardMaterial;
@@ -56,12 +60,12 @@ function buildMat(
   roughness: number,
   metalness: number,
   bumpScale: number,
-  emissiveHex = 0xffffff
+  pictureM: [number, number]
 ): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
+  const material = new THREE.MeshStandardMaterial({
     map: finalizeTexture(albedoC, 1, 1, true),
     emissiveMap: finalizeTexture(emissiveC, 1, 1, true),
-    emissive: new THREE.Color(emissiveHex),
+    emissive: new THREE.Color(0xffffff),
     emissiveIntensity: 0.04,
     roughnessMap: finalizeTexture(roughC, 1, 1, false),
     bumpMap: finalizeTexture(bumpC, 1, 1, false),
@@ -71,6 +75,13 @@ function buildMat(
     vertexColors: true,
     side: THREE.DoubleSide,
   });
+  return addGrain(material, { amount: 0.1, uvMeters: pictureM });
+}
+
+/** The opening in a given row and column of a wall picture */
+function openingAt(kind: SheetKind, row: number, col: number) {
+  const { size, strips } = WALL_SHEETS[kind];
+  return stripOpenings(size, strips[row])[col];
 }
 
 /** Paint a realistic glowing interior room window on the emissive canvas (ceiling glow + blinds) */
@@ -123,7 +134,7 @@ function createSkyscraperMaterial(): THREE.MeshStandardMaterial {
   b.fillRect(0, 0, W, H);
 
   const cols = 8, rows = 8;
-  const cw = W / cols, rh = H / rows;
+  const rh = H / rows;
 
   for (let row = 0; row < rows; row++) {
     // Structural spandrel panel + metallic horizontal louvre trim
@@ -139,10 +150,7 @@ function createSkyscraperMaterial(): THREE.MeshStandardMaterial {
     const floorActive = hash2(row * 17, 31) > 0.34;
 
     for (let col = 0; col < cols; col++) {
-      const x = col * cw + 7;
-      const y = row * rh + 31;
-      const pw = cw - 14;
-      const ph = rh - 37;
+      const { x, y, w: pw, h: ph } = openingAt('skyscraper', row, col);
       const h = hash2(col + row * 13, row * 7);
 
       // Realistic reflective office glass (softer sky-blue depth, never pitch-black holes)
@@ -185,7 +193,7 @@ function createSkyscraperMaterial(): THREE.MeshStandardMaterial {
       }
     }
   }
-  return buildMat(ac, ec, rc, bc, 0.38, 0.56, 0.42);
+  return buildMat(ac, ec, rc, bc, 0.38, 0.56, 0.42, [24, 28]);
 }
 
 /** 2. 1024px Modern Condo / Residential Tower (Concrete Piers, Recessed Glass Balconies & AC Units) */
@@ -214,7 +222,7 @@ function createCondoMaterial(): THREE.MeshStandardMaterial {
   }
 
   const cols = 6, rows = 6;
-  const cw = W / cols, rh = H / rows;
+  const rh = H / rows;
 
   for (let row = 0; row < rows; row++) {
     // Crisp projecting concrete floor slab + cast shadow underneath
@@ -226,10 +234,7 @@ function createCondoMaterial(): THREE.MeshStandardMaterial {
     b.fillRect(0, row * rh, W, 14);
 
     for (let col = 0; col < cols; col++) {
-      const x = col * cw + 20;
-      const y = row * rh + 28;
-      const pw = cw - 40;
-      const ph = rh - 48;
+      const { x, y, w: pw, h: ph } = openingAt('condo', row, col);
       const h = hash2(col * 5 + 3, row * 11 + 1);
 
       // Soft shaded balcony recess & reflective glass terrace door
@@ -275,7 +280,7 @@ function createCondoMaterial(): THREE.MeshStandardMaterial {
       }
     }
   }
-  return buildMat(ac, ec, rc, bc, 0.7, 0.15, 0.52);
+  return buildMat(ac, ec, rc, bc, 0.7, 0.15, 0.52, [20, 21]);
 }
 
 /** 4. Shopping Mall (Architectural Cladding Panels, Glass Atrium & Signage Frieze) */
@@ -317,26 +322,22 @@ function createMallMaterial(): THREE.MeshStandardMaterial {
   e.fillStyle = '#fde047';
   e.fillRect(285, 56, 165, 24);
 
-  a.fillStyle = '#254a6b';
-  a.fillRect(24, 150, W - 48, 130);
-  r.fillStyle = '#181818';
-  r.fillRect(24, 150, W - 48, 130);
-  b.fillStyle = '#404040';
-  b.fillRect(24, 150, W - 48, 130);
-  paintOrganicLitWindow(e, 30, 158, W - 60, 114, 0.9);
-
-  a.fillStyle = '#cbd5e1';
-  b.fillStyle = '#ffffff';
-  for (let x = 24; x <= W - 24; x += 46) {
-    a.fillRect(x, 150, 4, 130);
-    b.fillRect(x, 150, 4, 130);
+  const [upper, shops] = WALL_SHEETS.mall.strips.map((strip) => stripOpenings(W, strip));
+  for (const [openings, glass, seed] of [[upper, '#254a6b', 0.9], [shops, '#1e3a52', 0.76]] as const) {
+    a.fillStyle = '#cbd5e1';
+    a.fillRect(0, openings[0].y, W, openings[0].h);
+    for (const { x, y, w, h } of openings) {
+      a.fillStyle = glass;
+      a.fillRect(x, y, w, h);
+      r.fillStyle = '#181818';
+      r.fillRect(x, y, w, h);
+      b.fillStyle = '#404040';
+      b.fillRect(x, y, w, h);
+      paintOrganicLitWindow(e, x + 2, y + 6, w - 4, h - 12, seed);
+    }
   }
 
-  a.fillStyle = '#1e3a52';
-  a.fillRect(16, 355, W - 32, 145);
-  paintOrganicLitWindow(e, 22, 362, W - 44, 132, 0.76);
-
-  return buildMat(ac, ec, rc, bc, 0.52, 0.3, 0.38);
+  return buildMat(ac, ec, rc, bc, 0.52, 0.3, 0.38, [28, 16]);
 }
 
 /** 6. 1024px Heritage / Bahay na Bato / Church Coral-Stone Facade (Capiz Windows, Ventanillas & Arches) */
@@ -373,7 +374,7 @@ function createHeritageMaterial(isChurch: boolean): THREE.MeshStandardMaterial {
 
   const cols = isChurch ? 4 : 6;
   const rows = isChurch ? 2 : 3;
-  const cw = W / cols, rh = H / rows;
+  const rh = H / rows;
 
   for (let row = 0; row < rows; row++) {
     a.fillStyle = 'rgba(120, 98, 74, 0.36)';
@@ -382,10 +383,7 @@ function createHeritageMaterial(isChurch: boolean): THREE.MeshStandardMaterial {
     b.fillRect(0, row * rh, W, 16);
 
     for (let col = 0; col < cols; col++) {
-      const x = col * cw + (isChurch ? 54 : 28);
-      const y = row * rh + (isChurch ? 84 : 48);
-      const pw = cw - (isChurch ? 108 : 56);
-      const ph = rh - (isChurch ? 140 : 108);
+      const { x, y, w: pw, h: ph } = openingAt(isChurch ? 'church' : 'heritage', row, col);
 
       if (isChurch) {
         a.fillStyle = '#78624a';
@@ -459,7 +457,7 @@ function createHeritageMaterial(isChurch: boolean): THREE.MeshStandardMaterial {
       r.fillRect(x, y, pw, ph);
     }
   }
-  return buildMat(ac, ec, rc, bc, 0.85, 0.05, 0.6);
+  return buildMat(ac, ec, rc, bc, 0.85, 0.05, 0.6, isChurch ? [18, 15] : [16, 12]);
 }
 
 /** 7. School / University Campus Facade */
@@ -480,7 +478,7 @@ function createSchoolMaterial(): THREE.MeshStandardMaterial {
   b.fillRect(0, 0, W, H);
 
   const rows = 4, cols = 8;
-  const rh = H / rows, cw = W / cols;
+  const rh = H / rows;
 
   for (let row = 0; row < rows; row++) {
     a.fillStyle = '#8b3a2f';
@@ -491,10 +489,7 @@ function createSchoolMaterial(): THREE.MeshStandardMaterial {
     b.fillRect(0, row * rh, W, 12);
 
     for (let col = 0; col < cols; col++) {
-      const x = col * cw + 8;
-      const y = row * rh + 22;
-      const pw = cw - 16;
-      const ph = rh - 48;
+      const { x, y, w: pw, h: ph } = openingAt('school', row, col);
       a.fillStyle = '#36526b';
       a.fillRect(x, y, pw, ph);
       a.fillStyle = '#e5e7eb';
@@ -509,7 +504,7 @@ function createSchoolMaterial(): THREE.MeshStandardMaterial {
       }
     }
   }
-  return buildMat(ac, ec, rc, bc, 0.82, 0.05, 0.4);
+  return buildMat(ac, ec, rc, bc, 0.82, 0.05, 0.4, [20, 14]);
 }
 
 /** 8. Hospital / Medical Center */
@@ -534,22 +529,19 @@ function createHospitalMaterial(): THREE.MeshStandardMaterial {
   for (let row = 0; row < rows; row++) {
     a.fillStyle = '#0284c7';
     a.fillRect(0, row * rh + 8, W, 5);
-    a.fillStyle = '#2c587c';
-    a.fillRect(8, row * rh + 18, W - 16, rh - 36);
-    r.fillStyle = '#222';
-    r.fillRect(8, row * rh + 18, W - 16, rh - 36);
-    b.fillStyle = '#505050';
-    b.fillRect(8, row * rh + 18, W - 16, rh - 36);
-
-    for (let x = 14; x < W - 20; x += 64) {
-      a.fillStyle = '#f1f5f9';
-      a.fillRect(x - 6, row * rh + 18, 6, rh - 36);
-      if (hash2(x, row * 13) > 0.35) {
-        paintOrganicLitWindow(e, x + 2, row * rh + 20, 52, rh - 40, 0.92);
-      }
+    a.fillStyle = '#f1f5f9';
+    a.fillRect(0, row * rh + 18, W, rh - 36);
+    for (const { x, y, w, h } of stripOpenings(W, WALL_SHEETS.hospital.strips[row])) {
+      a.fillStyle = '#2c587c';
+      a.fillRect(x, y, w, h);
+      r.fillStyle = '#222';
+      r.fillRect(x, y, w, h);
+      b.fillStyle = '#505050';
+      b.fillRect(x, y, w, h);
+      if (hash2(x, row * 13) > 0.35) paintOrganicLitWindow(e, x + 1, y + 2, w - 2, h - 4, 0.92);
     }
   }
-  return buildMat(ac, ec, rc, bc, 0.62, 0.16, 0.35);
+  return buildMat(ac, ec, rc, bc, 0.62, 0.16, 0.35, [22, 18]);
 }
 
 /** 9. Industrial Warehouse */
@@ -579,20 +571,20 @@ function createIndustrialMaterial(): THREE.MeshStandardMaterial {
   a.fillStyle = '#8b939e';
   a.fillRect(0, H * 0.68, W, H * 0.32);
 
-  a.fillStyle = '#334155';
-  a.fillRect(16, 48, W - 32, 46);
-  paintOrganicLitWindow(e, 24, 54, W - 48, 34, 0.72);
-
-  for (let x = 36; x < W - 60; x += 160) {
+  const [vents, doors] = WALL_SHEETS.industrial.strips.map((strip) => stripOpenings(W, strip));
+  for (const { x, y, w, h } of vents) {
+    a.fillStyle = '#334155';
+    a.fillRect(x, y, w, h);
+    paintOrganicLitWindow(e, x + 2, y + 6, w - 4, h - 12, 0.72);
+  }
+  for (const { x, y, w, h } of doors) {
     a.fillStyle = '#475569';
-    a.fillRect(x, H * 0.52, 96, H * 0.48);
+    a.fillRect(x, y, w, h);
     a.fillStyle = '#64748b';
-    for (let y = H * 0.54; y < H; y += 16) {
-      a.fillRect(x + 4, y, 88, 6);
-    }
+    for (let k = y + 10; k < H; k += 16) a.fillRect(x + 4, k, w - 8, 6);
   }
 
-  return buildMat(ac, ec, rc, bc, 0.66, 0.35, 0.5);
+  return buildMat(ac, ec, rc, bc, 0.66, 0.35, 0.5, [20, 10]);
 }
 
 function createFlatRoofTexture(): THREE.CanvasTexture {
@@ -642,125 +634,6 @@ function createPitchedRoofTextures() {
   return {
     map: finalizeTexture(ac, 1, 1, true),
     bumpMap: finalizeTexture(bc, 1, 1, false),
-  };
-}
-
-function createAsphaltMaps(): {
-  map: THREE.CanvasTexture;
-  bumpMap: THREE.CanvasTexture;
-  roughnessMap: THREE.CanvasTexture;
-} {
-  const W = 1024, H = 1024;
-  const [c, ctx] = makeCanvas(W, H);
-  const [bc, bctx] = makeCanvas(W, H);
-  const [rc, rctx] = makeCanvas(W, H);
-
-  // Realistic sunlit weathered Philippine concrete-asphalt base (never flat plastic!)
-  ctx.fillStyle = '#5a6371';
-  ctx.fillRect(0, 0, W, H);
-  bctx.fillStyle = '#808080';
-  bctx.fillRect(0, 0, W, H);
-  rctx.fillStyle = '#d4d4d4'; // ~0.83 base roughness
-  rctx.fillRect(0, 0, W, H);
-
-  // Subtle asphalt repair patches (patched provincial roads)
-  for (let p = 0; p < 7; p++) {
-    const px = Math.floor(hash2(p, 51) * (W - 220)) + 40;
-    const py = Math.floor(hash2(p, 53) * (H - 180));
-    const pw = 90 + Math.floor(hash2(p, 57) * 140);
-    const ph = 70 + Math.floor(hash2(p, 59) * 130);
-    const shade = p % 2 === 0 ? 'rgba(66, 74, 86, 0.24)' : 'rgba(116, 124, 136, 0.16)';
-    ctx.fillStyle = shade;
-    ctx.fillRect(px, py, pw, ph);
-    ctx.strokeStyle = 'rgba(34, 39, 48, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(px, py, pw, ph);
-    rctx.fillStyle = p % 2 === 0 ? 'rgba(185, 185, 185, 0.35)' : 'rgba(230, 230, 230, 0.25)';
-    rctx.fillRect(px, py, pw, ph);
-  }
-
-  // Dual polished tire-wear tracks (slightly darker albedo + smoother gloss catching sunlight!)
-  const drawTrack = (cx: number) => {
-    const grad = ctx.createLinearGradient(cx - 88, 0, cx + 88, 0);
-    grad.addColorStop(0, 'rgba(34,40,50,0)');
-    grad.addColorStop(0.5, 'rgba(34,40,50,0.24)');
-    grad.addColorStop(1, 'rgba(34,40,50,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(cx - 88, 0, 176, H);
-
-    const rgrad = rctx.createLinearGradient(cx - 80, 0, cx + 80, 0);
-    rgrad.addColorStop(0, 'rgba(140,140,140,0)');
-    rgrad.addColorStop(0.5, 'rgba(130,130,130,0.55)');
-    rgrad.addColorStop(1, 'rgba(140,140,140,0)');
-    rctx.fillStyle = rgrad;
-    rctx.fillRect(cx - 80, 0, 160, H);
-  };
-  drawTrack(W * 0.24);
-  drawTrack(W * 0.34);
-  drawTrack(W * 0.66);
-  drawTrack(W * 0.76);
-
-  // Subtle longitudinal paving seam down center + faint weathered tar cracks
-  ctx.strokeStyle = 'rgba(32, 37, 46, 0.32)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(W * 0.5, 0);
-  ctx.lineTo(W * 0.5, H);
-  ctx.stroke();
-
-  for (let cr = 0; cr < 9; cr++) {
-    let cx = hash2(cr, 71) * W;
-    let cy = hash2(cr, 73) * H;
-    ctx.strokeStyle = 'rgba(30, 34, 42, 0.36)';
-    ctx.lineWidth = 1.6;
-    bctx.strokeStyle = 'rgba(40, 40, 40, 0.5)';
-    bctx.lineWidth = 2;
-    ctx.beginPath();
-    bctx.beginPath();
-    ctx.moveTo(cx, cy);
-    bctx.moveTo(cx, cy);
-    for (let s = 0; s < 6; s++) {
-      cx += (hash2(cr * 11 + s, 79) - 0.5) * 44;
-      cy += (hash2(cr * 11 + s, 83) - 0.2) * 38;
-      ctx.lineTo(cx, cy);
-      bctx.lineTo(cx, cy);
-    }
-    ctx.stroke();
-    bctx.stroke();
-  }
-
-  // Multi-scale mineral aggregate grain (crisp street-view stone texture!)
-  for (let i = 0; i < 42000; i++) {
-    const x = hash2(i, 3) * W;
-    const y = hash2(i, 7) * H;
-    const n = hash2(i, 11);
-    const v = 68 + Math.floor(n * 48);
-    const sz = n > 0.88 ? 3 : 2;
-    ctx.fillStyle = `rgb(${v}, ${v + 4}, ${v + 10})`;
-    ctx.fillRect(x, y, sz, sz);
-
-    const bv = 95 + Math.floor(n * 72);
-    bctx.fillStyle = `rgb(${bv}, ${bv}, ${bv})`;
-    bctx.fillRect(x, y, sz, sz);
-  }
-
-  // Subtle curb-side storm gutter shadow & fine grit (no baked-in white stripes so crossing intersections stay 100% clean!)
-  const gLeft = ctx.createLinearGradient(0, 0, 38, 0);
-  gLeft.addColorStop(0, 'rgba(34, 40, 50, 0.34)');
-  gLeft.addColorStop(1, 'rgba(34, 40, 50, 0)');
-  ctx.fillStyle = gLeft;
-  ctx.fillRect(0, 0, 38, H);
-
-  const gRight = ctx.createLinearGradient(W, 0, W - 38, 0);
-  gRight.addColorStop(0, 'rgba(34, 40, 50, 0.34)');
-  gRight.addColorStop(1, 'rgba(34, 40, 50, 0)');
-  ctx.fillStyle = gRight;
-  ctx.fillRect(W - 38, 0, 38, H);
-
-  return {
-    map: finalizeTexture(c, 1, 1, true),
-    bumpMap: finalizeTexture(bc, 1, 1, false),
-    roughnessMap: finalizeTexture(rc, 1, 1, false),
   };
 }
 
@@ -1003,22 +876,11 @@ export function createWorldMaterials(): FacadeMaterialSet {
     side: THREE.DoubleSide, // eaves and canopies are seen from below
   });
 
-  const asphaltMaps = createAsphaltMaps();
-  const road = new THREE.MeshStandardMaterial({
-    map: asphaltMaps.map,
-    bumpMap: asphaltMaps.bumpMap,
-    bumpScale: 0.14,
-    roughnessMap: asphaltMaps.roughnessMap,
-    vertexColors: true,
-    roughness: 0.92,
-    metalness: 0.08,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
+  const road = createRoadMaterials();
 
   const sidewalkMaps = createSidewalkMaps();
   const sidewalk = new THREE.MeshStandardMaterial({
+    color: 0xc2beb6,
     map: sidewalkMaps.map,
     bumpMap: sidewalkMaps.bumpMap,
     bumpScale: 0.12,
@@ -1112,6 +974,7 @@ export function createWorldMaterials(): FacadeMaterialSet {
       byKind.industrial.emissiveIntensity = 0.03 + factor * 0.65;
       billboard.emissiveIntensity = 0.12 + factor * 0.88;
       gantrySign.emissiveIntensity = 0.06 + factor * 0.52;
+      setDetailNightFactor(factor);
       lampGlow.opacity = Math.max(0, (factor - 0.15) * 0.72);
     },
   };

@@ -1,3 +1,5 @@
+import type { RoadSurface } from './RoadSurface';
+
 export interface GraphPoint {
   x: number;
   z: number;
@@ -6,6 +8,7 @@ export interface GraphPoint {
 export interface RawGraphRoad {
   roadId: number;
   cls: string;
+  surface: RoadSurface;
   isOneWay: boolean;
   isRamp: boolean;
   width: number;

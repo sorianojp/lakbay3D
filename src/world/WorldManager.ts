@@ -192,6 +192,13 @@ export class WorldManager {
     this.loadingKeys.clear();
   }
 
+  /** Build solid facade parts near the player, a few milliseconds per frame */
+  public updateDetails(playerX: number, playerZ: number): void {
+    if (this.isRelocating) return;
+    let budget: number | undefined;
+    for (const tile of this.tiles.values()) budget = tile.details.update(playerX, playerZ, budget);
+  }
+
   public updateAroundPlayer(playerX: number, playerZ: number): void {
     const { lat, lng } = this.projection.localToLatLng(playerX, playerZ);
     const center = latLngToTile(lat, lng, TILE_ZOOM);

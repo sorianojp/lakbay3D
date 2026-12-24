@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addGrain } from './SurfaceGrain';
 
 /**
  * Wall images for ordinary Philippine shops and houses, laid out as a sheet of 8 bays by 4 bands:
@@ -26,12 +27,82 @@ export interface WallBuffers {
 
 type Point = { x: number; z: number };
 
-const BAYS = 8;
+export const BAYS = 8;
 const BANDS: Record<TownKind, number> = { commercial: 8, house: 4 };
-const CELL = 256;
-const BAND = { upperA: 0, upperB: 1, plain: 2, ground: 3, ribbon: 4, glass: 5, windows: 6, storefront: 7 } as const;
+export const CELL = 256;
+export const BAND = { upperA: 0, upperB: 1, plain: 2, ground: 3, ribbon: 4, glass: 5, windows: 6, storefront: 7 } as const;
 const BAY_M: Record<TownKind, number> = { commercial: 4, house: 3 };
 const FLOOR_M = 3.2;
+
+/** Something set into a wall bay, in sheet pixels from the bay's top left corner */
+export interface Opening {
+  kind: 'window' | 'strip' | 'curtain' | 'shopfront' | 'door';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  grille?: boolean;
+}
+
+/**
+ * Where the openings and aircon units of a bay are. The painted sheets and the solid parts built close to the
+ * player (BuildingDetails.ts) both read this, so frames always sit exactly on the painted windows.
+ */
+export function bayLayout(kind: TownKind, band: number, bay: number): { openings: Opening[]; aircon?: [number, number] } {
+  const window = (x: number, y: number, w: number, h: number, grille = false): Opening => ({ kind: 'window', x, y, w, h, grille });
+  if (kind === 'house') {
+    const ground = band === BAND.ground;
+    if (band === BAND.plain) return { openings: [] };
+    if (ground && bay % 4 === 1) return { openings: [{ kind: 'door', x: 80, y: 54, w: 96, h: CELL - 54 }] };
+    // Small high window, usually a bathroom or stair
+    if (bay % 4 === 3 && band !== BAND.upperB) return { openings: [window(98, 60, 60, 44)] };
+    return { openings: [window(48, 66, 160, 96, ground)], aircon: !ground && bay % 4 === 2 ? [100, 186] : undefined };
+  }
+  switch (band) {
+    case BAND.upperA:
+      return { openings: [window(34, 62, CELL - 68, 108)], aircon: bay % 3 === 1 ? [150, 188] : undefined };
+    case BAND.upperB:
+      return {
+        openings: [window(26, 58, 88, 112, bay % 2 === 1), window(142, 58, 88, 112)],
+        aircon: bay % 4 === 2 ? [38, 192] : undefined,
+      };
+    case BAND.windows:
+      return { openings: [window(46, 62, CELL - 92, 112)], aircon: bay % 3 === 0 ? [98, 192] : undefined };
+    case BAND.ribbon:
+      return { openings: [{ kind: 'strip', x: 0, y: 62, w: CELL, h: 104 }], aircon: bay % 3 === 1 ? [90, 126] : undefined };
+    case BAND.glass:
+      return { openings: [{ kind: 'curtain', x: 0, y: 30, w: CELL, h: CELL - 30 }] };
+    case BAND.storefront:
+      return { openings: [{ kind: 'shopfront', x: 0, y: 60, w: CELL, h: CELL - 82 }] };
+    case BAND.ground:
+      return { openings: bay % 2 === 0 ? [{ kind: 'shopfront', x: 14, y: 72, w: CELL - 28, h: CELL - 98 }] : [] };
+    default:
+      return { openings: [] };
+  }
+}
+
+/** Which part of the sheet each floor of a wall shows. Null for walls too short or hidden to hold windows. */
+export function wallLayout(kind: TownKind, len: number, edge: number, hash: number, role: WallRole, confirmed?: ConfirmedFacade) {
+  const party = role === 'party' || len < BAY_M[kind] * 0.5;
+  // Balconies are added as solid shapes in front of a window band
+  const upper = !confirmed
+    ? hash > 0.5 ? BAND.upperA : BAND.upperB
+    : BAND[confirmed.style === 'balcony' ? 'ribbon' : confirmed.style];
+  const ground = !confirmed ? BAND.ground : confirmed.storefront ? BAND.storefront : BAND.plain;
+  return {
+    party,
+    bays: Math.max(1, Math.round(len / BAY_M[kind])),
+    start: Math.floor(noise(hash * 97, edge) * BAYS),
+    // Shops show their goods only to the street; their other ground-floor walls are usually plain
+    bandAt: (floor: number): number =>
+      party || (kind === 'commercial' && role === 'side' && floor === 0) ? BAND.plain : floor === 0 ? ground : upper,
+  };
+}
+
+export function floorsOf(groundY: number, topY: number): { floors: number; floorM: number } {
+  const floors = Math.max(1, Math.round((topY - groundY) / FLOOR_M));
+  return { floors, floorM: (topY - groundY) / floors };
+}
 
 const SIGNS = ['SARI-SARI STORE', 'HARDWARE', 'BAKERY', 'BOTIKA', 'CARINDERIA', 'CELLPHONE REPAIR', 'UKAY-UKAY', 'SCHOOL SUPPLIES'];
 const SIGN_COLORS = ['#b3261e', '#1f4e9c', '#d9a514', '#1c7a45', '#c4571b', '#263f6a', '#8c2f63', '#2c6f78'];
@@ -109,7 +180,7 @@ class Sheet {
     }
   }
 
-  public material(roughness: number): THREE.MeshStandardMaterial {
+  public material(roughness: number, bayM: number): THREE.MeshStandardMaterial {
     const [map, emissiveMap, roughnessMap, bumpMap] = this.layers.map((c, i) => {
       const tex = new THREE.CanvasTexture(c.canvas);
       tex.wrapS = THREE.RepeatWrapping;
@@ -117,7 +188,7 @@ class Sheet {
       if (i < 2) tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     });
-    return new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshStandardMaterial({
       map,
       emissiveMap,
       emissive: new THREE.Color(0xffffff),
@@ -129,6 +200,8 @@ class Sheet {
       metalness: 0.04,
       vertexColors: true,
     });
+    const bands = this.layers[0].canvas.height / CELL;
+    return addGrain(material, { amount: 0.13, uvMeters: [BAYS * bayM, bands * FLOOR_M] });
   }
 }
 
@@ -154,6 +227,19 @@ function drawGrille(s: Sheet, x: number, y: number, w: number, h: number): void 
 function drawAircon(s: Sheet, x: number, y: number): void {
   s.rect(x, y, 58, 38, '#d5d5d0', 1);
   for (let k = y + 6; k < y + 34; k += 5) s.rect(x + 5, k, 34, 2, '#85888a');
+}
+
+function paintWindows(s: Sheet, kind: TownKind, band: number, bay: number, seed: number, jalousie: boolean): void {
+  bayLayout(kind, band, bay).openings.forEach((o, i) => {
+    const [x, y] = [bay * CELL + o.x, band * CELL + o.y];
+    drawWindow(s, x, y, o.w, o.h, seed + i, jalousie);
+    if (o.grille) drawGrille(s, x, y, o.w, o.h);
+  });
+}
+
+function paintAircon(s: Sheet, kind: TownKind, band: number, bay: number): void {
+  const at = bayLayout(kind, band, bay).aircon;
+  if (at) drawAircon(s, bay * CELL + at[0], band * CELL + at[1]);
 }
 
 function drawPlainBand(s: Sheet, bareBlock: boolean): void {
@@ -184,7 +270,7 @@ function drawConfirmedBands(s: Sheet): void {
     s.rect(x, y + 62, CELL, 104, '#2b3a45', 0.15, 0.25);
     s.rect(x, y + 62, CELL, 30, '#40535f');
     for (let k = 0; k < 4; k++) s.rect(x + k * 64, y + 62, k ? 4 : 12, 104, '#e6e4de', 0.7);
-    if (bay % 3 === 1) drawAircon(s, x + 90, y + 126);
+    paintAircon(s, 'commercial', BAND.ribbon, bay);
     s.rect(x, y + 172, CELL, 8, '#c9c5bb', 1);
     s.weather(x, y + 180, bay + 61, 6);
     lit(BAND.ribbon, 64, 98);
@@ -205,8 +291,8 @@ function drawConfirmedBands(s: Sheet): void {
     // A framed window in each bay
     y = BAND.windows * CELL;
     s.weather(x, y, bay + 83, 6);
-    drawWindow(s, x + 46, y + 62, CELL - 92, 112, bay + 19, bay % 2 === 0);
-    if (bay % 3 === 0) drawAircon(s, x + 98, y + 192);
+    paintWindows(s, 'commercial', BAND.windows, bay, bay + 19, bay % 2 === 0);
+    paintAircon(s, 'commercial', BAND.windows, bay);
 
     // Plain glass storefront without a name board
     y = BAND.storefront * CELL;
@@ -227,15 +313,8 @@ function drawShops(): THREE.MeshStandardMaterial {
       const seed = bay * 3 + band * 31;
       s.rect(x, y, CELL, 10, '#cfcbc1', 0.9);
       s.weather(x, y + 10, seed, 7);
-      if (band === BAND.upperA) {
-        drawWindow(s, x + 34, y + 62, CELL - 68, 108, seed, bay % 3 === 0);
-        if (bay % 3 === 1) drawAircon(s, x + 150, y + 188);
-      } else {
-        drawWindow(s, x + 26, y + 58, 88, 112, seed, true);
-        drawWindow(s, x + 142, y + 58, 88, 112, seed + 1, true);
-        if (bay % 2) drawGrille(s, x + 26, y + 58, 88, 112);
-        if (bay % 4 === 2) drawAircon(s, x + 38, y + 192);
-      }
+      paintWindows(s, 'commercial', band, bay, seed, band === BAND.upperB || bay % 3 === 0);
+      paintAircon(s, 'commercial', band, bay);
       if (bay % 2 === 0) s.rect(x, y, 14, CELL, '#ddd9d0', 1);
     }
 
@@ -274,7 +353,7 @@ function drawShops(): THREE.MeshStandardMaterial {
     s.rect(x, y, 12, CELL, '#ddd9d0', 1);
   }
   drawPlainBand(s, false);
-  return s.material(0.85);
+  return s.material(0.85, BAY_M.commercial);
 }
 
 function drawHouses(): THREE.MeshStandardMaterial {
@@ -293,19 +372,14 @@ function drawHouses(): THREE.MeshStandardMaterial {
         s.rect(x + 80, y + 54, 96, CELL - 54, bay === 1 ? '#6b4527' : '#7b8790', 0.3);
         s.rect(x + 92, y + 70, 72, 62, bay === 1 ? '#57371e' : '#69757d', 0.2);
         s.rect(x + 160, y + 156, 8, 8, '#c9b26a', 1);
-      } else if (bay % 4 === 3 && band !== BAND.upperB) {
-        // Small high window, usually a bathroom or stair
-        drawWindow(s, x + 98, y + 60, 60, 44, seed, true);
       } else {
-        const jalousie = band !== BAND.upperB;
-        drawWindow(s, x + 48, y + 66, 160, 96, seed, jalousie);
-        if (ground) drawGrille(s, x + 48, y + 66, 160, 96);
-        if (!ground && bay % 4 === 2) drawAircon(s, x + 100, y + 186);
+        paintWindows(s, 'house', band, bay, seed, band !== BAND.upperB);
+        paintAircon(s, 'house', band, bay);
       }
     }
   }
   drawPlainBand(s, true);
-  return s.material(0.9);
+  return s.material(0.9, BAY_M.house);
 }
 
 export function createTownMaterials(): Record<TownKind, THREE.MeshStandardMaterial> {
@@ -333,8 +407,7 @@ export function pushTownWalls(
   roleOf: (edge: number) => WallRole,
   confirmed?: ConfirmedFacade
 ): void {
-  const floors = Math.max(1, Math.round((topY - groundY) / FLOOR_M));
-  const floorM = (topY - groundY) / floors;
+  const { floors, floorM } = floorsOf(groundY, topY);
   const bands = BANDS[kind];
   const pad = 1.5 / (bands * CELL);
   const quad = (
@@ -352,22 +425,12 @@ export function pushTownWalls(
   for (let i = 0; i < outer.length; i++) {
     const f = wallFrame(outer[i], outer[(i + 1) % outer.length], ringArea);
     if (f.len < 0.05) continue;
-    const role = f.len < BAY_M[kind] * 0.5 ? 'party' : roleOf(i);
-    const bays = Math.max(1, Math.round(f.len / BAY_M[kind]));
-    const start = Math.floor(noise(hash * 97, i) * BAYS);
+    const { party, bays, start, bandAt } = wallLayout(kind, f.len, i, hash, roleOf(i), confirmed);
     const u0 = start / BAYS;
-    const u1 = (start + (role === 'party' ? f.len / BAY_M[kind] : bays)) / BAYS;
-    // Balconies are added as solid shapes in front of a window band
-    const upper = !confirmed
-      ? hash > 0.5 ? BAND.upperA : BAND.upperB
-      : BAND[confirmed.style === 'balcony' ? 'ribbon' : confirmed.style];
-    const ground = !confirmed ? BAND.ground : confirmed.storefront ? BAND.storefront : BAND.plain;
+    const u1 = (start + (party ? f.len / BAY_M[kind] : bays)) / BAYS;
     if (bottomY < groundY) quad(f, bottomY, groundY, u0, u0, BAND.plain, 0.7, 0.78);
     for (let k = 0; k < floors; k++) {
-      // Shops show their goods only to the street; their other ground-floor walls are usually plain
-      const band =
-        role === 'party' || (kind === 'commercial' && role === 'side' && k === 0) ? BAND.plain : k === 0 ? ground : upper;
-      quad(f, groundY + k * floorM, groundY + (k + 1) * floorM, u0, u1, band, k === 0 ? 0.8 : 1, 1);
+      quad(f, groundY + k * floorM, groundY + (k + 1) * floorM, u0, u1, bandAt(k), k === 0 ? 0.8 : 1, 1);
     }
   }
 }
@@ -390,8 +453,7 @@ export function orientedBox(size: number[], center: number[], along: Point, colo
 
 /** Solid-fronted balcony along each upper floor of a wall */
 export function balconies(f: WallFrame, groundY: number, topY: number, depth: number, color: THREE.Color): THREE.BufferGeometry[] {
-  const floors = Math.max(1, Math.round((topY - groundY) / FLOOR_M));
-  const floorM = (topY - groundY) / floors;
+  const { floors, floorM } = floorsOf(groundY, topY);
   const along = { x: (f.right.x - f.left.x) / f.len, z: (f.right.z - f.left.z) / f.len };
   const out: THREE.BufferGeometry[] = [];
   for (let k = 1; k < floors; k++) {

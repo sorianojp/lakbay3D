@@ -52,12 +52,22 @@ async function bootstrap(): Promise<void> {
   sunLight.shadow.mapSize.height = 2048;
   sunLight.shadow.camera.near = 10;
   sunLight.shadow.camera.far = 680;
-  const shadowExtent = 185;
-  sunLight.shadow.camera.left = -shadowExtent;
-  sunLight.shadow.camera.right = shadowExtent;
-  sunLight.shadow.camera.top = shadowExtent;
-  sunLight.shadow.camera.bottom = -shadowExtent;
-  sunLight.shadow.bias = -0.00055;
+  sunLight.shadow.bias = -0.0003;
+  sunLight.shadow.normalBias = 0.04;
+  // The shadow picture covers less ground on foot than from the air, so nearby shadows come out sharper
+  const SHADOW_REACH_M = { walk: 80, drive: 105, drone: 185 } as const;
+  let shadowReach = 0;
+  const setShadowReach = (reach: number) => {
+    if (reach === shadowReach) return;
+    shadowReach = reach;
+    const cam = sunLight.shadow.camera;
+    cam.left = cam.bottom = -reach;
+    cam.right = cam.top = reach;
+    cam.updateProjectionMatrix();
+  };
+  const shadowTurn = new THREE.Quaternion();
+  const shadowLook = new THREE.Matrix4();
+  const shadowCenter = new THREE.Vector3();
   scene.add(sunLight);
   scene.add(sunLight.target);
 
@@ -299,14 +309,20 @@ async function bootstrap(): Promise<void> {
     // Keep horizon skirt anchored well below terrain even when flying high in Drone Mode!
     skirtMesh.position.y = Math.min(world.getGroundY(pos.x, pos.z) - 42, -35);
 
-    sunLight.position.set(
-      pos.x + currentSolar.lightOffset.x,
-      pos.y + currentSolar.lightOffset.y,
-      pos.z + currentSolar.lightOffset.z
-    );
-    sunLight.target.position.set(pos.x, pos.y, pos.z);
+    setShadowReach(SHADOW_REACH_M[player.mode]);
+    // Move the shadow picture by whole pixels only, or shadow edges shimmer while moving
+    const { lightOffset } = currentSolar;
+    shadowTurn.setFromRotationMatrix(shadowLook.lookAt(lightOffset, scene.position, sunLight.up));
+    const texel = (shadowReach * 2) / sunLight.shadow.mapSize.width;
+    shadowCenter.set(pos.x, pos.y, pos.z).applyQuaternion(shadowTurn.clone().invert());
+    shadowCenter.x = Math.round(shadowCenter.x / texel) * texel;
+    shadowCenter.y = Math.round(shadowCenter.y / texel) * texel;
+    shadowCenter.applyQuaternion(shadowTurn);
+    sunLight.target.position.copy(shadowCenter);
+    sunLight.position.copy(shadowCenter).add(lightOffset);
 
     world.updateAroundPlayer(pos.x, pos.z);
+    world.updateDetails(pos.x, pos.z);
     world.updatePois(elapsed, pos.x, pos.z);
 
     if (elapsed - lastStreetCheck > 0.5) {

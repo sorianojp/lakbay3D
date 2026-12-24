@@ -87,3 +87,12 @@
 - Positions come from Mapillary's automatic pole detections (seen in 5+ photos, duplicates within 3 m merged), kept in `poles.json` so the bake needs no token.
 - Photo cars drove each road one way only, so the sideways error cannot be found by averaging two directions. The two rows of poles are lined up with the road edges instead (checked on held-out poles: closer on all three roads, but only modestly).
 - Poles are then set at the road edge. Those within 1.5 m of the center line are left out, because their side is a guess. Estimated poles fill only stretches with no detections and carry a fifth value of 1 in the tiles.
+
+## 2026-12-24 — Solid Facade Parts Only Near the Player
+- **Why:** real frames and balconies on 73,000 buildings would not fit in memory. Each tile keeps a short record per building and builds the parts for nearby 48 m blocks, about 3 ms per frame. They sit on the painted windows, so distant walls look the same without them.
+- Photo-matched buildings only get solid versions of what is already painted there. Invented extras go on unmatched buildings only.
+- Larger building types repeat one wall picture, so its layout lives in `WallSheets.ts` and the 3D parts are placed from it. Unmatched mid-rise blocks get shops on the street floor.
+
+## 2026-12-24 — Road Surface From OSM, Not From the Road Class
+- **Why:** mappers recorded the surface of about 570 Dagupan roads, and it was already in the baked tiles but unused (Perez Boulevard is partly concrete). Untagged small streets default to concrete, larger roads to asphalt. Residential and unpaved streets get no painted lines.
+- Road paint is now lit like everything else, so it darkens at night and in shadow.

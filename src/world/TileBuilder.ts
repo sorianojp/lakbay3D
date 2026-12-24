@@ -10,6 +10,10 @@ import { ProjectedOverpassData } from './OverpassEnricher';
 import { buildBankWalls, buildCutFace, buildLandMask, buildWaterSurface, findBankEdges } from './LevelWater';
 import { pointInPolygon, signedArea } from '../geo/polygon';
 import { buildStreetPoles } from './StreetPoles';
+import { BuildingDetails, DetailedBuilding } from './BuildingDetails';
+import { GroundQuads, ROAD_SURFACES, RoadSurface, SURFACE_LENGTH_M, WEAR, paintGeometry, roadSurface, surfaceTint } from './RoadSurface';
+import { addGrain } from './SurfaceGrain';
+import { WALL_SHEETS, isSheetKind, wallRise, wallSpans } from './WallSheets';
 import { RoofPatch, colorRoofsFromPhoto } from './RoofColors';
 import { CANOPY_HEIGHT, ConfirmedFacade, FACADE_STYLES, WallRole, balconies, pushCanopy, pushShutters, pushTownWalls, wallFrame } from './Facades';
 import { provinceEdges } from '../regions/pangasinan/clip';
@@ -85,6 +89,8 @@ export interface BuiltTile {
   colliders: BuildingCollider[];
   mainRoadSegs: MainRoadSegment[];
   poiMeshes: Array<{ poi: ParsedPOI; mesh: THREE.Mesh; baseY: number }>;
+  /** Solid window frames, balconies and the like, shown only near the player */
+  details: BuildingDetails;
   dispose: () => void;
 }
 
@@ -140,14 +146,6 @@ const terrainMaterial = new THREE.MeshStandardMaterial({
 
 const cutFaceMaterial = new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 1, side: THREE.DoubleSide });
 const bankMaterial = new THREE.MeshStandardMaterial({ color: 0x8b8574, roughness: 0.95, side: THREE.DoubleSide });
-
-const dashMaterial = new THREE.MeshBasicMaterial({
-  vertexColors: true,
-  side: THREE.DoubleSide,
-  polygonOffset: true,
-  polygonOffsetFactor: -3,
-  polygonOffsetUnits: -3,
-});
 
 const parkMaterial = new THREE.MeshStandardMaterial({
   color: 0x3b8f54,
@@ -565,6 +563,7 @@ export function classifyRoadLevel(
 interface PreparedMainRoad {
   roadId: number;
   cls: string;
+  surface: RoadSurface;
   style: RoadStyle;
   isOneWay: boolean;
   isRamp: boolean;
@@ -595,6 +594,7 @@ function toGraphRoad(road: PreparedMainRoad): RawGraphRoad {
   return {
     roadId: road.roadId,
     cls: road.cls,
+    surface: road.surface,
     isOneWay: road.isOneWay,
     isRamp: road.isRamp,
     width: road.width,
@@ -974,6 +974,7 @@ function prepareMainRoads(
     prepared.push({
       roadId,
       cls,
+      surface: roadSurface(cls, road.props['surface']),
       style,
       isOneWay,
       isRamp,
@@ -1359,7 +1360,7 @@ export function buildTileMesh(
     tileFrac
   );
   if (terrainGeo) {
-    const tileTerrainMat = materials.ground.clone();
+    const tileTerrainMat = addGrain(materials.ground.clone(), { amount: 0.3 });
     tileTerrainMat.vertexColors = true;
     if (levelWater.length > 0 || data.provinceLand) {
       const landMask = buildLandMask(levelWater, banks, tileFrac, data.provinceLand);
@@ -1380,7 +1381,7 @@ export function buildTileMesh(
       if (isDisposed) return;
       tileTerrainMat.map = satTex;
       tileTerrainMat.vertexColors = false; // Show true real-world satellite colors!
-      tileTerrainMat.color.setHex(0xe8ece8);
+      tileTerrainMat.color.setHex(0xc9ccc6);
       tileTerrainMat.needsUpdate = true;
     }, (pixels) => {
       if (!isDisposed) queueMicrotask(() => recolorRoofs?.(pixels));
@@ -1444,6 +1445,7 @@ export function buildTileMesh(
     beacons,
     waterTanks,
     signs,
+    detailed,
   } = buildRealisticBuildings(
     data.buildings,
     data.pois,
@@ -1455,6 +1457,9 @@ export function buildTileMesh(
     getY,
     overpass
   );
+
+  const details = new BuildingDetails(detailed);
+  group.add(details.root);
 
   recolorRoofs = (pixels) => colorRoofsFromPhoto(roofPatches, flatRoofGeo, pitchedRoofGeo, pixels, tileFrac);
 
@@ -1507,7 +1512,9 @@ export function buildTileMesh(
 
   // 5. Build Aligned Mitered Main Roads, Elevated Skyways (with Viaduct Underdecks & Piers), & Street Props
   const {
-    roadGeo,
+    roadGeos,
+    shoulderGeo,
+    wearGeo,
     sidewalkGeo,
     curbGeo,
     viaductGeo,
@@ -1523,13 +1530,24 @@ export function buildTileMesh(
     bollards,
     catEyes,
     roadSigns,
-  } = buildAlignedRoads(preparedRoads, solvedGraph, footprints, roadClearanceSegs, getY, tileFrac);
+  } = keepClearOfPoles(
+    buildAlignedRoads(preparedRoads, solvedGraph, footprints, roadClearanceSegs, getY, tileFrac),
+    data.poles ?? [],
+    data.poleWires ?? []
+  );
 
-  if (roadGeo) {
-    const mesh = new THREE.Mesh(roadGeo, materials.road);
+  const flatLayers: Array<[THREE.BufferGeometry | null, THREE.Material]> = [
+    ...ROAD_SURFACES.map((s): [THREE.BufferGeometry | null, THREE.Material] => [roadGeos[s], materials.road.surface[s]]),
+    [dashGeo, materials.road.paint],
+    [shoulderGeo, materials.road.shoulder],
+    [wearGeo, materials.road.wear],
+  ];
+  for (const [geo, material] of flatLayers) {
+    if (!geo) continue;
+    const mesh = new THREE.Mesh(geo, material);
     mesh.receiveShadow = true;
     group.add(mesh);
-    geometriesToDispose.push(roadGeo);
+    geometriesToDispose.push(geo);
   }
   if (sidewalkGeo) {
     const mesh = new THREE.Mesh(sidewalkGeo, materials.sidewalk);
@@ -1549,11 +1567,6 @@ export function buildTileMesh(
     mesh.receiveShadow = true;
     group.add(mesh);
     geometriesToDispose.push(viaductGeo);
-  }
-  if (dashGeo) {
-    const mesh = new THREE.Mesh(dashGeo, dashMaterial);
-    group.add(mesh);
-    geometriesToDispose.push(dashGeo);
   }
 
   const dummy = new THREE.Object3D();
@@ -1934,7 +1947,9 @@ export function buildTileMesh(
       tileOwnsPoint((s.ax + s.bx) * 0.5, (s.az + s.bz) * 0.5, tileFrac)
     ),
     poiMeshes,
+    details,
     dispose: () => {
+      details.dispose();
       for (const geo of geometriesToDispose) {
         geo.dispose();
       }
@@ -2184,14 +2199,6 @@ function pushColoredBoxWithUvs(
   geos.push(nonIdx);
 }
 
-/** Floor and window-bay size in each wall image, for kinds whose images repeat in regular rows */
-const WALL_FIT: Partial<Record<BuildingKind, { floorM: number; bayM: number }>> = {
-  skyscraper: { floorM: 3.5, bayM: 3 },
-  condo: { floorM: 3.5, bayM: 20 / 6 },
-  school: { floorM: 3.5, bayM: 2.5 },
-  heritage: { floorM: 4, bayM: 16 / 6 },
-};
-
 const isTownKind = (kind: BuildingKind): kind is 'commercial' | 'house' => kind === 'commercial' || kind === 'house';
 
 /** Push vertical walls with v=0 anchored EXACTLY at street level `groundY` (never burying ground-floor shopfronts!) */
@@ -2209,26 +2216,15 @@ function pushVerticalWalls(
 ): void {
   const v0 = (bottomY - groundY) / vRepeatMeters;
   // Stretch the image slightly so floors and window bays come out whole
-  const v1 = fit
-    ? (Math.max(1, Math.round((topY - groundY) / fit.floorM)) * fit.floorM) / vRepeatMeters
-    : (topY - groundY) / vRepeatMeters;
+  const v1 = wallRise(topY - groundY, vRepeatMeters, fit?.floorM);
 
   for (let rIdx = 0; rIdx < rings.length; rIdx++) {
     const ring = rings[rIdx];
     if (ring.length < 3) continue;
     const area = signedArea(ring);
     if (Math.abs(area) < 0.5) continue;
-    let uAccum = 0;
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i];
-      const next = ring[(i + 1) % ring.length];
-      const { left, right, len: edgeLen, nx, nz } = wallFrame(a, next, area);
-      if (edgeLen < 0.2) continue;
-
-      const u0 = uAccum / uRepeatMeters;
-      uAccum += fit ? Math.max(1, Math.round(edgeLen / fit.bayM)) * fit.bayM : edgeLen;
-      const u1 = uAccum / uRepeatMeters;
-
+    for (const { f, u0, u1 } of wallSpans(ring, area, uRepeatMeters, fit?.bayM)) {
+      const { left, right, nx, nz } = f;
       const faceShade = 0.86 + 0.14 * Math.abs(nx * 0.72 + nz * 0.68);
       const topR = wallTint.r * faceShade;
       const topG = wallTint.g * faceShade;
@@ -2684,8 +2680,10 @@ function buildRealisticBuildings(
   beacons: Array<{ x: number; y: number; z: number }>;
   waterTanks: Array<{ x: number; y: number; z: number }>;
   signs: PlacedSign[];
+  detailed: DetailedBuilding[];
 } {
   const signs: PlacedSign[] = [];
+  const detailed: DetailedBuilding[] = [];
   const buckets = {} as Record<BuildingKind, WallBucket>;
   for (const kind of ALL_BUILDING_KINDS) {
     buckets[kind] = createWallBucket();
@@ -2992,6 +2990,8 @@ function buildRealisticBuildings(
 
     const confirmedAccent = parseHexColor(b.props['accent']);
 
+    let detail: DetailedBuilding | null = null;
+
     // 1. Decide the roof first: measured heights reach into a pitched roof, so its walls end lower
     let builtPitched = false;
     const maxPitchedSpan = isBakedBuilding && (profile.kind === 'commercial' || profile.kind === 'house') ? 42 : 26;
@@ -3018,8 +3018,9 @@ function buildRealisticBuildings(
     const style = FACADE_STYLES.find((s) => s === b.props['facade']);
     const confirmed: ConfirmedFacade | undefined = style && { style, storefront: b.props['ground'] === 'glass' };
     const townKind = confirmed ? 'commercial' : isTownKind(profile.kind) ? profile.kind : null;
-    if (townKind && effectiveMinH <= 0.3 && b.rings.length === 1) {
-      const area = signedArea(outer);
+    const area = signedArea(outer);
+    /** Which walls face a street, stand open, or touch a neighbor */
+    const wallRoles = (): WallRole[] => {
       const roles = outer.map((p, i): WallRole => {
         const f = wallFrame(p, outer[(i + 1) % outer.length], area);
         if (f.len < 1) return 'party';
@@ -3045,6 +3046,30 @@ function buildRealisticBuildings(
         });
         if (best >= 0) roles[best] = 'front';
       }
+      return roles;
+    };
+    const wallsWithRoom = (roles: WallRole[]) =>
+      roles.map((role, i) => {
+        if (role === 'party') return { role, clear: false };
+        const f = wallFrame(outer[i], outer[(i + 1) % outer.length], area);
+        return { role, clear: !isPointOnDrivableRoad((f.left.x + f.right.x) / 2 + f.nx * 1.2, (f.left.z + f.right.z) / 2 + f.nz * 1.2, roadClearanceSegs, 0.1) };
+      });
+    const addCanopies = (roles: WallRole[], floorM: number) => {
+      if (floorM < 3) return; // too low to walk under
+      accentColor.setHex(confirmedAccent ?? [0x9aa0a2, 0x7c5a48, 0x3f6b55, 0x8f3b30, 0x44627f][Math.floor(((hash * 31.3) % 1) * 5)]);
+      wallsWithRoom(roles).forEach(({ role, clear }, i) => {
+        const f = wallFrame(outer[i], outer[(i + 1) % outer.length], area);
+        if (role === 'front' && clear && f.len >= 2.5) pushCanopy(canopies, f, groundY + floorM * CANOPY_HEIGHT, 1.1, accentColor);
+      });
+    };
+    if (townKind && effectiveMinH <= 0.3 && b.rings.length === 1) {
+      const roles = wallRoles();
+      detail = {
+        kind: townKind, ring: outer, cx, cz, groundY, topY, wall: profile.wallTint, hash, confirmed, matched: confirmed !== undefined,
+        walls: wallsWithRoom(roles),
+        bareRoof: false,
+        tankFits: false,
+      };
       pushTownWalls(buckets[townKind], townKind, outer, area, bottomY, groundY, topY, wallTint, hash, (i) => roles[i], confirmed);
       if (confirmed) {
         const floorM = (topY - groundY) / Math.max(1, Math.round((topY - groundY) / 3.2));
@@ -3091,30 +3116,33 @@ function buildRealisticBuildings(
           if (board) flatRoofGeos.push(board);
         }
       } else if (townKind === 'commercial' && topY - groundY > 3) {
-        accentColor.setHex(confirmedAccent ?? [0x9aa0a2, 0x7c5a48, 0x3f6b55, 0x8f3b30, 0x44627f][Math.floor(((hash * 31.3) % 1) * 5)]);
-        roles.forEach((role, i) => {
-          const f = wallFrame(outer[i], outer[(i + 1) % outer.length], area);
-          if (role !== 'front' || f.len < 2.5) return;
-          const outX = (f.left.x + f.right.x) / 2 + f.nx * 1.2;
-          const outZ = (f.left.z + f.right.z) / 2 + f.nz * 1.2;
-          if (isPointOnDrivableRoad(outX, outZ, roadClearanceSegs, 0.1)) return;
-          const floorM = (topY - groundY) / Math.max(1, Math.round((topY - groundY) / 3.2));
-          if (floorM < 3) return; // too low to walk under
-          pushCanopy(canopies, f, groundY + floorM * CANOPY_HEIGHT, 1.1, accentColor);
-        });
+        addCanopies(roles, (topY - groundY) / Math.max(1, Math.round((topY - groundY) / 3.2)));
       }
     } else {
+      const sheet = isSheetKind(profile.kind) ? WALL_SHEETS[profile.kind] : null;
+      const whole = effectiveMinH <= 0.3 && b.rings.length === 1;
+      const roles = whole ? wallRoles() : [];
+      // Seen in a photo, so nothing may be made up about its street front
+      const matched = b.props['confirmed'] === true || b.props['colour'] !== undefined;
+      const common = { ring: outer, cx, cz, wall: profile.wallTint, hash, bareRoof: false, tankFits: false, matched };
+      let wallsFrom = bottomY;
+      let streetY = groundY;
+      const floors = Math.round((topY - groundY) / 3.5);
+      if (whole && profile.kind === 'condo' && floors >= 2 && !matched) {
+        // Mid-rise blocks have shops at street level and homes or offices above
+        streetY = wallsFrom = groundY + (topY - groundY) / floors;
+        detailed.push({ ...common, kind: 'commercial', groundY, topY: streetY, walls: wallsWithRoom(roles), podium: true });
+        pushTownWalls(buckets.commercial, 'commercial', outer, area, bottomY, groundY, streetY, wallTint, hash, (i) => roles[i]);
+        addCanopies(roles, streetY - groundY);
+      }
+      if (whole && isSheetKind(profile.kind)) {
+        detail = {
+          ...common, kind: profile.kind, groundY: streetY, topY, walls: wallsWithRoom(roles),
+          picture: [profile.uRepeatMeters, profile.vRepeatMeters],
+        };
+      }
       pushVerticalWalls(
-        bucket,
-        cleanRings,
-        bottomY,
-        topY,
-        groundY,
-        profile.uRepeatMeters,
-        profile.vRepeatMeters,
-        wallTint,
-        true,
-        WALL_FIT[profile.kind]
+        bucket, cleanRings, wallsFrom, topY, streetY, profile.uRepeatMeters, profile.vRepeatMeters, wallTint, streetY === groundY, sheet?.fit
       );
     }
 
@@ -3130,6 +3158,7 @@ function buildRealisticBuildings(
         pitchedRoofGeos.push(pitched);
         roofOwners.set(pitched, { ring: rawOuter, base: profile.roofColor });
         builtPitched = true;
+        if (detail) detail.eaves = roofRing;
       }
     }
 
@@ -3162,6 +3191,10 @@ function buildRealisticBuildings(
       }
 
       // 3D Projecting Architectural Roof Cornice & Raised Parapet Wall!
+      if (detail) {
+        detail.bareRoof = !(height >= 8 && outer.length <= 14);
+        detail.tankFits = isTownKind(detail.kind) && [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]].every(([dx, dz]) => pointInRing(cx + dx, cz + dz, outer));
+      }
       if (height >= 8 && outer.length <= 14) {
         const parapetH = height >= 30 ? 1.0 : 0.65;
         const overhang = height >= 16 ? 0.3 : 0.22;
@@ -3169,6 +3202,8 @@ function buildRealisticBuildings(
         pushRoofCorniceAndParapet(flatRoofGeos, outer, topY, parapetH, overhang, edgeTint);
       }
     }
+
+    if (detail) detailed.push(detail);
 
     // 3. Distinctive 3D Rooftop Landmarks, Water Tanks, Solar Panels & HVAC Units
     if (minHeight > 0) continue;
@@ -3196,7 +3231,7 @@ function buildRealisticBuildings(
       pushColoredBoxWithUvs(flatRoofGeos, 5.2, 0.42, 1.6, cx, topY + 0.22, cz, accentColor);
       pushColoredBoxWithUvs(flatRoofGeos, 1.6, 0.42, 5.2, cx, topY + 0.22, cz, accentColor);
     } else if (profile.roofStyle === 'mall' && bw >= 22 && bd >= 22 && fitsCenter(6.5, 6.5)) {
-      accentColor.setHex(0x7dd3fc);
+      accentColor.setHex(0x9db3be);
       pushColoredBoxWithUvs(
         flatRoofGeos,
         Math.min(bw * 0.42, 18),
@@ -3275,7 +3310,7 @@ function buildRealisticBuildings(
     for (const g of pitchedRoofGeos) g.dispose();
   }
 
-  return { wallGeosByKind, brickGeo, flatRoofGeo, pitchedRoofGeo, roofPatches, beacons, waterTanks, signs };
+  return { wallGeosByKind, brickGeo, flatRoofGeo, pitchedRoofGeo, roofPatches, beacons, waterTanks, signs, detailed };
 }
 
 function prepareRoadPolyline(
@@ -3499,6 +3534,31 @@ function clampSidewalkOuterPoint(
   };
 }
 
+/** Real poles come first: drop made-up street furniture that would stand against one or reach into its wires */
+function keepClearOfPoles(
+  roads: ReturnType<typeof buildAlignedRoads>,
+  poles: NonNullable<ParsedTileData['poles']>,
+  wires: NonNullable<ParsedTileData['poleWires']>
+): ReturnType<typeof buildAlignedRoads> {
+  if (poles.length === 0) return roads;
+  const clear = <T extends { x: number; z: number }>(list: T[], fromPole: number, fromWire = 0): T[] =>
+    list.filter(
+      (p) =>
+        !poles.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < fromPole) &&
+        !(fromWire > 0 && wires.some(({ a, b }) => closestPointOnSegment(p.x, p.z, a.x, a.z, b.x, b.z).distSq < fromWire * fromWire))
+    );
+  return {
+    ...roads,
+    lamps: clear(roads.lamps, 4),
+    boulevardPalms: clear(roads.boulevardPalms, 4, 3),
+    billboards: clear(roads.billboards, 6, 5),
+    waitingSheds: clear(roads.waitingSheds, 2.6),
+    bushes: clear(roads.bushes, 1.5),
+    bollards: clear(roads.bollards, 0.8),
+    roadSigns: clear(roads.roadSigns, 1.2),
+  };
+}
+
 /**
  * Overlap-Free 3D Road & Raised Sidewalk Builder:
  * - Filters out indoor footpaths/driveways (`path`, `track`, `service`) passing through buildings
@@ -3513,7 +3573,9 @@ function buildAlignedRoads(
   getY: (x: number, z: number) => number,
   tileFrac: TileFrac
 ): {
-  roadGeo: THREE.BufferGeometry | null;
+  roadGeos: Record<RoadSurface, THREE.BufferGeometry | null>;
+  shoulderGeo: THREE.BufferGeometry | null;
+  wearGeo: THREE.BufferGeometry | null;
   sidewalkGeo: THREE.BufferGeometry | null;
   curbGeo: THREE.BufferGeometry | null;
   viaductGeo: THREE.BufferGeometry | null;
@@ -3530,10 +3592,10 @@ function buildAlignedRoads(
   catEyes: Array<{ x: number; y: number; z: number; rot: number }>;
   roadSigns: Array<{ x: number; y: number; z: number; rot: number; kind: 'warning' | 'regulatory' }>;
 } {
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const uvs: number[] = [];
-  const colors: number[] = [];
+  const surfaces = {} as Record<RoadSurface, WallBucket>;
+  for (const s of ROAD_SURFACES) surfaces[s] = createWallBucket();
+  const shoulders = new GroundQuads();
+  const wearMarks = new GroundQuads();
 
   const swPositions: number[] = [];
   const swNormals: number[] = [];
@@ -3581,6 +3643,8 @@ function buildAlignedRoads(
   const manholeIron = new THREE.Color(0x2a313d);
   const manholeRim = new THREE.Color(0x475569);
   const curbConcrete = new THREE.Color(0xa6a197);
+  const earth = new THREE.Color(0x7a6a52);
+  const toeColor = (surface: RoadSurface) => (surface === 'unpaved' ? earth : curbConcrete);
   const curbYellow = new THREE.Color(0xfacc15);
   const curbBlack = new THREE.Color(0x1f2937);
 
@@ -3711,12 +3775,41 @@ function buildAlignedRoads(
   const elevatedRoads = preparedRoads.filter(isElevatedRoad);
   const groundSurfY = (vx: number, vz: number) => getY(vx, vz) + UNIFIED_GROUND_Y;
 
+  // Earth and weeds beside a street without a sidewalk. Roads and sidewalks lie higher, so overlaps stay hidden.
+  const SHOULDER_M = 1.5;
+  const pushShoulder = (
+    a: { x: number; z: number }, b: { x: number; z: number },
+    outA: { x: number; z: number }, outB: { x: number; z: number }, v0: number, v1: number
+  ) => {
+    const outer = (p: { x: number; z: number }, o: { x: number; z: number }) => ({ x: p.x + o.x * SHOULDER_M, z: p.z + o.z * SHOULDER_M });
+    const [oa, ob] = [outer(a, outA), outer(b, outB)];
+    shoulders.add([
+      [a.x - outA.x * 0.1, groundSurfY(a.x, a.z) - 0.012, a.z - outA.z * 0.1, 0, v0],
+      [oa.x, getY(oa.x, oa.z) + 0.03, oa.z, 1, v0],
+      [ob.x, getY(ob.x, ob.z) + 0.03, ob.z, 1, v1],
+      [b.x - outB.x * 0.1, groundSurfY(b.x, b.z) - 0.012, b.z - outB.z * 0.1, 0, v1],
+    ]);
+  };
+
   // A. Emit Unified, Non-Overlapping 3D Intersection Polygons + Rounded Corner Sidewalk Fillets!
   for (let jIdx = 0; jIdx < solvedGraph.junctionPolygons.length; jIdx++) {
     const junc = solvedGraph.junctionPolygons[jIdx];
     const { node, perimeter, fillets, tint } = junc;
     if (!tileOwnsPoint(node.x, node.z, tileFrac)) continue;
-    c.setHex(tint);
+    // A junction continues the surface and direction of its widest road, and among equals the one running straight on
+    const weight = (arm: (typeof node.arms)[number]) =>
+      arm.halfW * 10 - Math.min(0, ...node.arms.map((o) => o.dirX * arm.dirX + o.dirZ * arm.dirZ));
+    const mainArm = node.arms.reduce((best, arm) => (weight(arm) > weight(best) ? arm : best), node.arms[0]);
+    const mainRoad = solvedGraph.edges[mainArm?.edgeId]?.source;
+    const surface = mainRoad?.surface ?? 'asphalt';
+    const { positions, normals, uvs, colors } = surfaces[surface];
+    surfaceTint(surface, tint, mainRoad?.roadId ?? 0, c);
+    const [alongX, alongZ] = mainArm ? [mainArm.dirX, mainArm.dirZ] : [0, 1];
+    const span = 2 * ((mainArm?.halfW ?? 3) + 2.5); // the corners reach a little past the road's own width
+    const pushGroundUv = (x: number, z: number) => {
+      const across = (x - node.x) * -alongZ + (z - node.z) * alongX;
+      uvs.push(0.5 + across / span, (x * alongX + z * alongZ) / SURFACE_LENGTH_M[surface]);
+    };
 
     const cx = node.x;
     const cz = node.z;
@@ -3740,12 +3833,9 @@ function buildAlignedRoads(
       px: number, py: number, pz: number
     ) => {
       positions.push(ax, ay, az, bx, by, bz, px, py, pz);
-      // Seamless world-space asphalt grain UVs (centered cleanly in mid-asphalt band!)
-      uvs.push(
-        0.5 + ((ax - cx) / 16) * 0.6, az / 6.0,
-        0.5 + ((bx - cx) / 16) * 0.6, bz / 6.0,
-        0.5 + ((px - cx) / 16) * 0.6, pz / 6.0
-      );
+      pushGroundUv(ax, az);
+      pushGroundUv(bx, bz);
+      pushGroundUv(px, pz);
       for (let v = 0; v < 3; v++) {
         normals.push(0, 1, 0);
         colors.push(c.r, c.g, c.b);
@@ -3852,7 +3942,9 @@ function buildAlignedRoads(
             p1.x, y1, p1.z
           );
           for (let v = 0; v < 6; v++) curbNormals.push(outNx, 0.35, outNz);
-          pushCurbColor(6, curbConcrete);
+          pushCurbColor(6, toeColor(surface));
+          const out = { x: outNx, z: outNz };
+          pushShoulder(p0, p1, out, out, s * 0.05, (s + 1) * 0.05);
         }
       }
     }
@@ -3892,6 +3984,7 @@ function buildAlignedRoads(
     const {
       roadId,
       cls,
+      surface,
       isOneWay,
       isRamp,
       width,
@@ -3905,7 +3998,10 @@ function buildAlignedRoads(
       multiLane,
     } = src;
     const swOuterW = halfW + sidewalkW;
-    c.setHex(tint);
+    const { positions, normals, uvs, colors } = surfaces[surface];
+    surfaceTint(surface, tint, roadId, c);
+    // Back streets here are not lined, and nobody paints gravel
+    const isPainted = cls !== 'residential' && surface !== 'unpaved';
 
     const n = pts.length;
     const leftX = new Float64Array(n);
@@ -4094,8 +4190,8 @@ function buildAlignedRoads(
       const lYb = leftY[i + 1];
       const rYa = rightY[i];
       const rYb = rightY[i + 1];
-      const v0 = edge.trimmedCumDist[i] / 6.0;
-      const v1 = edge.trimmedCumDist[i + 1] / 6.0;
+      const v0 = edge.trimmedCumDist[i] / SURFACE_LENGTH_M[surface];
+      const v1 = edge.trimmedCumDist[i + 1] / SURFACE_LENGTH_M[surface];
 
       // 1. Non-Overlapping Dual-Half Terrain-Conforming Asphalt Ribbon
       positions.push(
@@ -4239,7 +4335,33 @@ function buildAlignedRoads(
             curbPositions.push(bX1, eYb - 0.45, bZ1, bX0, eYa - 0.45, bZ0, eX0, eYa, eZ0, bX1, eYb - 0.45, bZ1, eX0, eYa, eZ0, eX1, eYb, eZ1);
           }
           for (let v = 0; v < 6; v++) curbNormals.push(perpX * sign, 0.35, perpZ * sign);
-          pushCurbColor(6, curbConcrete);
+          pushCurbColor(6, toeColor(surface));
+          const out = { x: perpX * sign, z: perpZ * sign };
+          const v = edge.trimmedCumDist[i] / 8;
+          if (!isRamp) pushShoulder({ x: eX0, z: eZ0 }, { x: eX1, z: eZ1 }, out, out, v, v + len / 8);
+        }
+      }
+
+      // Cracks, repairs, oil and dust, scattered by position so they stay put when the tile is rebuilt
+      const dice = (n: number) => Math.abs(Math.sin(a.x * 12.9898 + a.z * 78.233 + n * 37.719) * 43758.5453) % 1;
+      if (surface !== 'unpaved' && !isRamp && len > 3 && dice(1) < 0.75) {
+        const kind = Math.floor(dice(2) * WEAR.length);
+        const { size, asphaltOnly, turn } = WEAR[kind];
+        const scale = 0.75 + dice(3) * 0.6;
+        const [halfAcross, halfAlong] = [(size[0] * scale) / 2, (size[1] * scale) / 2];
+        const reach = Math.hypot(halfAcross, halfAlong);
+        const room = halfW - (turn ? reach : halfAcross) - 0.15;
+        if (room > 0 && !(asphaltOnly && surface === 'concrete')) {
+          const angle = turn ? dice(4) * 6.283 : 0;
+          const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+          const side = (dice(5) * 2 - 1) * room;
+          const [mx, mz] = [a.x + dx * 0.5 + perpX * side, a.z + dz * 0.5 + perpZ * side];
+          const [col, row] = [kind % 4, Math.floor(kind / 4)];
+          wearMarks.add(([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([u, v]) => {
+            const [across, along] = [u * halfAcross * cos - v * halfAlong * sin, u * halfAcross * sin + v * halfAlong * cos];
+            const [x, z] = [mx + perpX * across + ux * along, mz + perpZ * across + uz * along];
+            return [x, groundSurfY(x, z) + 0.012, z, (col + 0.5 + u * 0.48) / 4, 1 - (row + 0.5 - v * 0.48) / 2];
+          }));
         }
       }
 
@@ -4256,7 +4378,7 @@ function buildAlignedRoads(
 
       // Shoulder edge lines stop right at crosswalk approaches so they never cut through zebra bars
       const edgeInset = Math.max(0.28, halfW - 0.34);
-      if (m1 - m0 > 0.25 && !isClusterLink) {
+      if (isPainted && m1 - m0 > 0.25 && !isClusterLink) {
         const et0 = (m0 - segStartDist) / len;
         const et1 = (m1 - segStartDist) / len;
         const maX = a.x + dx * et0, maZ = a.z + dz * et0;
@@ -4290,7 +4412,7 @@ function buildAlignedRoads(
         }
       };
 
-      if (!isRamp && m1 - m0 > 0.25 && !isClusterLink) {
+      if (isPainted && !isRamp && m1 - m0 > 0.25 && !isClusterLink) {
         const et0 = (m0 - segStartDist) / len;
         const et1 = (m1 - segStartDist) / len;
         const maX = a.x + dx * et0, maZ = a.z + dz * et0;
@@ -4322,14 +4444,14 @@ function buildAlignedRoads(
       // 5. Street-View Pavement Details: RHD Lane Arrows, Manholes & Gutter Storm Drains (strictly clear of crosswalks!)
       const segMidDist = (segStartDist + segEndDist) * 0.5;
       const clearOfCrosswalk = segMidDist > markStartMin + 2.5 && segMidDist < markEndMax - 2.5;
-      if (len > 4.0 && clearOfCrosswalk) {
+      if (len > 4.0 && clearOfCrosswalk && surface !== 'unpaved') {
         const arrowSampleY = (vx: number, vz: number) => gPaintY(vx, vz, 0.028);
         const ironSampleY = (vx: number, vz: number) => gPaintY(vx, vz, 0.017);
         const slotSampleY = (vx: number, vz: number) => gPaintY(vx, vz, 0.021);
         const midY = gPaintY(segMidX, segMidZ, 0.028);
 
         distSinceArrow += len;
-        if (!isRamp && distSinceArrow >= 46) {
+        if (isPainted && !isRamp && distSinceArrow >= 46) {
           distSinceArrow = 0;
           if (isOneWay) {
             if (halfW >= 3.2) {
@@ -4501,7 +4623,8 @@ function buildAlignedRoads(
       totalLen,
     } = road;
     const swOuterW = halfW + sidewalkW;
-    c.setHex(style.tint);
+    const { positions, normals, uvs, colors } = surfaces[road.surface];
+    surfaceTint(road.surface, style.tint, roadId, c);
 
     const leftX = new Float64Array(pts.length);
     const leftZ = new Float64Array(pts.length);
@@ -4721,8 +4844,8 @@ function buildAlignedRoads(
       const ya = ptY[i];
       const yb = ptY[i + 1];
       const segLift = (road.lifts[i] + road.lifts[i + 1]) * 0.5;
-      const v0 = cumDist[i] / 6.0;
-      const v1 = cumDist[i + 1] / 6.0;
+      const v0 = cumDist[i] / SURFACE_LENGTH_M[road.surface];
+      const v1 = cumDist[i + 1] / SURFACE_LENGTH_M[road.surface];
 
       // 1. Terrain-Conforming Dual-Half Mitered Asphalt Ribbon (left -> center -> right conforms flush across slopes & intersections!)
       const lYa = leftY[i];
@@ -5473,14 +5596,8 @@ function buildAlignedRoads(
     }
   }
 
-  let roadGeo: THREE.BufferGeometry | null = null;
-  if (positions.length > 0) {
-    roadGeo = new THREE.BufferGeometry();
-    roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    roadGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-    roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    roadGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  }
+  const roadGeos = {} as Record<RoadSurface, THREE.BufferGeometry | null>;
+  for (const s of ROAD_SURFACES) roadGeos[s] = finalizeWallBucket(surfaces[s]);
 
   let sidewalkGeo: THREE.BufferGeometry | null = null;
   if (swPositions.length > 0) {
@@ -5505,15 +5622,12 @@ function buildAlignedRoads(
     viaductGeo.setAttribute('normal', new THREE.Float32BufferAttribute(viaductNormals, 3));
   }
 
-  let dashGeo: THREE.BufferGeometry | null = null;
-  if (dashPositions.length > 0) {
-    dashGeo = new THREE.BufferGeometry();
-    dashGeo.setAttribute('position', new THREE.Float32BufferAttribute(dashPositions, 3));
-    dashGeo.setAttribute('color', new THREE.Float32BufferAttribute(dashColors, 3));
-  }
+  const dashGeo = dashPositions.length > 0 ? paintGeometry(dashPositions, dashColors) : null;
 
   return {
-    roadGeo,
+    roadGeos,
+    shoulderGeo: shoulders.geometry(),
+    wearGeo: wearMarks.geometry(),
     sidewalkGeo,
     curbGeo,
     viaductGeo,

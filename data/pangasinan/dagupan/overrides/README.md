@@ -22,5 +22,7 @@ Allowed fields: `width` (carriageway, meters), `lanes`, `name`, `bridgeName`, `p
 ```
 
 Allowed fields: `height` (meters, to the top of the roof), `floors`, `wallColor`, `accentColor` (roof edge and awnings), `shutterColor`,
-`facade` (upper floors: `windows`, `ribbon`, `balcony`, `glass` or `plain`), `ground` (`shutters`, the default, or `glass`), `class` (such as `commercial`), `roof` (such as `flat`), `model` (a hand-made model from `src/regions/pangasinan/dagupan/`), `name`, `source` and `note`.
+`facade` (upper floors: `windows`, `ribbon`, `balcony`, `glass` or `plain`), `ground` (`shutters`, the default, or `glass`), `sign` (name as read in the photo,
+plain lettering only) with `signTextColor`, `signColor` (board; leave out for loose letters) and `signAt` (`roof`, or `band` for a board
+across the whole wall) and `signFrom` (where the photo was taken, `[lng, lat]`, so the sign goes on that wall), `class` (such as `commercial`), `roof` (such as `flat`), `model` (a hand-made model from `src/regions/pangasinan/dagupan/`), `name`, `source` and `note`.
 `source` is required and must be `surveyed` (measured on site) or `photo` (read from a photo).

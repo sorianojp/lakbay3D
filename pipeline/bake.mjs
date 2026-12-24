@@ -63,6 +63,7 @@ const packBuilding = (b) => {
   heightSources[source] = (heightSources[source] ?? 0) + 1;
   return {
     r: b.rings.map(qSteps), h: Math.round(height * 10) / 10, s: HEIGHT_SOURCE_CODES[source], w: fixed.wallColor, a: fixed.accentColor, u: fixed.facade, g: fixed.ground, t: fixed.shutterColor,
+    x: fixed.sign ? [fixed.sign, fixed.signTextColor, fixed.signColor ?? '', fixed.signAt ?? '', ...(fixed.signFrom ?? []).map((v) => Math.round(v * 1e6))] : undefined,
     k: fixed.class ? 1 : undefined, l: fixed.model,
     c: fixed.class ?? b.class, n: fixed.name ?? b.name, f: fixed.roof ?? b.roof, m: b.minHeight || undefined,
   };

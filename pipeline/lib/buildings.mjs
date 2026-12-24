@@ -200,7 +200,7 @@ const MIN_HEIGHT_M = 2.6;
 const FALLBACK_HEIGHT_M = 4;
 
 const MODELS = ['dagupan-cathedral', 'luzon-entrance', 'luzon-panel']; // drawn in src/regions/pangasinan/dagupan/
-const OVERRIDE_FIELDS = ['height', 'floors', 'wallColor', 'accentColor', 'shutterColor', 'facade', 'ground', 'class', 'roof', 'model', 'name', 'source', 'note'];
+const OVERRIDE_FIELDS = ['height', 'floors', 'wallColor', 'accentColor', 'shutterColor', 'facade', 'ground', 'sign', 'signColor', 'signTextColor', 'signAt', 'signFrom', 'class', 'roof', 'model', 'name', 'source', 'note'];
 
 /** Problems in overrides/buildings.json, as readable messages */
 export function checkBuildingOverrides(overrides, buildings) {
@@ -213,9 +213,12 @@ export function checkBuildingOverrides(overrides, buildings) {
     if (o.floors !== undefined && !(Number.isInteger(o.floors) && o.floors > 0 && o.floors < 60)) bad.push('floors must be a whole number');
     if (o.facade !== undefined && !['windows', 'ribbon', 'balcony', 'glass', 'plain'].includes(o.facade)) bad.push('no such facade');
     if (o.ground !== undefined && !(o.facade && ['shutters', 'glass'].includes(o.ground))) bad.push('ground must be shutters or glass, and needs a facade');
+    if (o.sign !== undefined && !(o.facade && o.signTextColor && o.sign.trim() && o.sign.length <= 40)) bad.push('sign needs a facade, signTextColor and at most 40 letters');
+    if (o.signAt !== undefined && !(o.sign && ['roof', 'band'].includes(o.signAt))) bad.push('signAt can be roof or band, and needs a sign');
+    if (o.signFrom !== undefined && !(o.sign && o.signFrom.length === 2 && o.signFrom[0] > 119 && o.signFrom[0] < 121 && o.signFrom[1] > 15 && o.signFrom[1] < 17)) bad.push('signFrom must be [lng, lat] in Pangasinan, and needs a sign');
     if (o.model?.startsWith('luzon-') && !o.facade) bad.push('this model needs a facade');
     if (o.model !== undefined && !MODELS.includes(o.model)) bad.push('no such model');
-    for (const k of ['wallColor', 'accentColor', 'shutterColor']) {
+    for (const k of ['wallColor', 'accentColor', 'shutterColor', 'signColor', 'signTextColor']) {
       if (o[k] !== undefined && !/^#[0-9a-f]{6}$/i.test(o[k])) bad.push(`${k} must look like #d8c9a0`);
     }
     return bad.map((m) => `building override ${id}: ${m}`);

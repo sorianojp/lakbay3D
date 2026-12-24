@@ -79,3 +79,6 @@
 ## 2026-12-24 — Daylight Shows Recorded Colors
 - **Why:** the film-style tone curve (ACES) and weak sky light turned a shaded white wall dark grey and mid-grey nearly black. Tone mapping is now linear at exposure 1, with stronger sun and sky light by day; night is almost unchanged. Judge building colors in the app's own light (`computeSolarAtmosphere`), not in a test scene.
 - Heights counted from floors are the walls alone, so a sloped roof sits on top of them. Satellite heights include the roof, so walls are lowered to fit. Lowering both had drawn about 45 buildings one floor short.
+
+## 2026-12-24 — Real Names in Plain Lettering
+- **Why:** names make streets recognizable, but logos are other companies' artwork. Signs use one plain font with the real colors. Only names fully readable in a photo are recorded. `signFrom` (photo position) picks the wall, because the longest road-facing wall was often the wrong one.

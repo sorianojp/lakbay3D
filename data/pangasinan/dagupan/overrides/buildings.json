@@ -2,9 +2,12 @@
   "9e01c1e5-a89d-4b6a-b91d-7ae96a570443": {
     "floors": 3,
     "wallColor": "#8a4038",
+    "facade": "ribbon",
+    "sign": "ESPINO BLDG. 1980",
+    "signTextColor": "#4a4640",
+    "signAt": "roof",
     "source": "photo",
-    "note": "Sign reads Espino Bldg. 1980. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_30.jpg",
-    "facade": "ribbon"
+    "note": "Sign reads Espino Bldg. 1980. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_30.jpg"
   },
   "2d16445d-f9f3-4043-857d-87f5e9241be1": {
     "floors": 3,
@@ -18,11 +21,14 @@
   "c21985ee-3cfa-49fe-bbff-eeb5eb245efc": {
     "floors": 4,
     "wallColor": "#d2cfc5",
-    "source": "photo",
-    "note": "Sign reads JVF Building. Four floors in the photo; height from the highest satellite readings. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:8236Dagupan_City_Downtown_District_33.jpg",
     "height": 11.3,
     "class": "commercial",
-    "facade": "ribbon"
+    "facade": "ribbon",
+    "sign": "JVF BUILDING",
+    "signTextColor": "#4a4640",
+    "signAt": "roof",
+    "source": "photo",
+    "note": "Sign reads JVF Building. Four floors in the photo; height from the highest satellite readings. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:8236Dagupan_City_Downtown_District_33.jpg"
   },
   "5c34875c-e2fc-40ac-be7f-55d0dd4b4623": {
     "wallColor": "#b0735f",
@@ -68,19 +74,27 @@
     "wallColor": "#a89e90",
     "accentColor": "#c8202c",
     "class": "commercial",
-    "source": "photo",
-    "note": "Jollibee, east part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1531389002325339",
     "facade": "windows",
-    "ground": "glass"
+    "ground": "glass",
+    "sign": "Jollibee",
+    "signTextColor": "#ffffff",
+    "signColor": "#d0202c",
+    "signFrom": [120.333901, 16.038573],
+    "source": "photo",
+    "note": "Jollibee, east part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1531389002325339"
   },
   "324db308-146d-4825-a97e-23ab13b59021": {
     "wallColor": "#cfd6df",
     "floors": 4,
     "class": "commercial",
-    "source": "photo",
-    "note": "Glass-fronted office with SAFC sign. Seen Jan 2026: https://www.mapillary.com/app/?pKey=734121976174715",
     "facade": "glass",
-    "ground": "glass"
+    "ground": "glass",
+    "sign": "SAFC",
+    "signTextColor": "#ffffff",
+    "signColor": "#e8502a",
+    "signFrom": [120.334386, 16.03876],
+    "source": "photo",
+    "note": "Glass-fronted office with SAFC sign. Seen Jan 2026: https://www.mapillary.com/app/?pKey=734121976174715"
   },
   "bced9c47-9584-417e-9805-3d062a81936f": {
     "wallColor": "#7fe0c0",
@@ -103,10 +117,13 @@
     "floors": 5,
     "class": "school",
     "roof": "flat",
-    "source": "photo",
-    "note": "University of Luzon. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1454029022971210",
     "facade": "ribbon",
-    "model": "luzon-entrance"
+    "model": "luzon-entrance",
+    "sign": "UNIVERSITY OF LUZON",
+    "signTextColor": "#4a4c50",
+    "signFrom": [120.335755, 16.039352],
+    "source": "photo",
+    "note": "University of Luzon. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1454029022971210"
   },
   "3cd0d4ce-897b-404d-a1be-811d0db9b5b0": {
     "wallColor": "#e9ebee",
@@ -159,9 +176,13 @@
     "wallColor": "#2a8f68",
     "floors": 3,
     "class": "commercial",
+    "facade": "ribbon",
+    "sign": "XTREME",
+    "signTextColor": "#ffffff",
+    "signColor": "#0f8f55",
+    "signFrom": [120.33809, 16.040362],
     "source": "photo",
-    "note": "Green appliance store. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1389470712633027",
-    "facade": "ribbon"
+    "note": "Green appliance store. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1389470712633027"
   },
   "47b62b5b-3a28-48aa-8e3c-520d97ebc70d": {
     "wallColor": "#d9b254",
@@ -184,9 +205,14 @@
     "accentColor": "#c8202c",
     "floors": 3,
     "class": "commercial",
+    "facade": "balcony",
+    "sign": "HONDA",
+    "signTextColor": "#ffffff",
+    "signColor": "#c8202c",
+    "signAt": "band",
+    "signFrom": [120.338643, 16.040587],
     "source": "photo",
-    "note": "Yellow-green Honda dealer. Seen Jan 2026: https://www.mapillary.com/app/?pKey=866926036110221",
-    "facade": "balcony"
+    "note": "Yellow-green Honda dealer. Seen Jan 2026: https://www.mapillary.com/app/?pKey=866926036110221"
   },
   "9e882cd1-74b7-4d1b-bd0b-22b4b3758b88": {
     "wallColor": "#a5a196",
@@ -201,9 +227,14 @@
     "accentColor": "#1f4e9c",
     "floors": 4,
     "class": "commercial",
+    "facade": "ribbon",
+    "sign": "BDO",
+    "signTextColor": "#ffffff",
+    "signColor": "#1f4e9c",
+    "signAt": "band",
+    "signFrom": [120.338879, 16.040685],
     "source": "photo",
-    "note": "White building with BDO bank. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1874860206468413",
-    "facade": "ribbon"
+    "note": "White building with BDO bank. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1874860206468413"
   },
   "e0c51491-de57-4c67-8a12-b5d73373a3b5": {
     "wallColor": "#a5a49f",
@@ -218,9 +249,13 @@
     "accentColor": "#2456a6",
     "floors": 2,
     "class": "commercial",
+    "facade": "ribbon",
+    "sign": "PAMMA",
+    "signTextColor": "#1f3f8f",
+    "signAt": "roof",
+    "signFrom": [120.341758, 16.04191],
     "source": "photo",
-    "note": "White and blue pawnshop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=25846114235076681",
-    "facade": "ribbon"
+    "note": "White and blue PAMMA building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=25846114235076681"
   },
   "fa35ac45-dd14-43fa-b7db-166426919e86": {
     "wallColor": "#e6eaec",
@@ -228,7 +263,7 @@
     "floors": 2,
     "class": "commercial",
     "source": "photo",
-    "note": "White and blue pawnshop, east part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1604401787241545",
+    "note": "White and blue PAMMA building, east part. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1604401787241545",
     "facade": "ribbon"
   },
   "7c946571-0ed3-409f-b469-38e340e6e615": {
@@ -252,9 +287,13 @@
     "wallColor": "#a95a62",
     "floors": 3,
     "class": "commercial",
+    "facade": "balcony",
+    "sign": "Jejoka",
+    "signTextColor": "#ffffff",
+    "signColor": "#d8232a",
+    "signFrom": [120.342304, 16.042141],
     "source": "photo",
-    "note": "Red-tiled corner building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2751548408513375",
-    "facade": "balcony"
+    "note": "Red-tiled corner building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2751548408513375"
   },
   "0fdf4d0c-db82-404f-aeda-424f545359e3": {
     "wallColor": "#b08a4e",
@@ -326,10 +365,14 @@
     "accentColor": "#7a1f35",
     "floors": 2,
     "class": "commercial",
-    "source": "photo",
-    "note": "Lime-green shops with dark red shutters. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1190278316611355",
     "facade": "windows",
-    "shutterColor": "#7a1f35"
+    "shutterColor": "#7a1f35",
+    "sign": "CWH AUTO SUPPLY",
+    "signTextColor": "#c0242c",
+    "signColor": "#f4f4f2",
+    "signFrom": [120.333226, 16.03808],
+    "source": "photo",
+    "note": "Lime-green shops with dark red shutters. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1190278316611355"
   },
   "990174f9-239b-470d-b751-9f48b5467634": {
     "wallColor": "#cdbd93",
@@ -342,16 +385,24 @@
   "62b0bcb9-f329-47d6-a05b-68cd92f862b1": {
     "wallColor": "#cfccc6",
     "class": "commercial",
+    "facade": "windows",
+    "sign": "DJ's LAUNDRY HOUSE",
+    "signTextColor": "#26337f",
+    "signColor": "#f1f1ef",
+    "signFrom": [120.336593, 16.039679],
     "source": "photo",
-    "note": "White laundry shop building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2071018380419330",
-    "facade": "windows"
+    "note": "White laundry shop building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2071018380419330"
   },
   "1c896e90-d2e6-47aa-ae3b-50d5ed6b08db": {
     "wallColor": "#cdc6bc",
     "class": "commercial",
+    "facade": "windows",
+    "sign": "MTS Dry Goods",
+    "signTextColor": "#a02a20",
+    "signColor": "#d9b02c",
+    "signFrom": [120.33668, 16.039742],
     "source": "photo",
-    "note": "Dry goods store. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1471340464595861",
-    "facade": "windows"
+    "note": "Dry goods store. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1471340464595861"
   },
   "5cb11bab-8fa2-4ec7-a809-718f0c421324": {
     "wallColor": "#7f9a8c",
@@ -366,10 +417,14 @@
     "wallColor": "#bdb6ae",
     "floors": 3,
     "class": "commercial",
-    "source": "photo",
-    "note": "Appliance center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1378869740220802",
     "facade": "ribbon",
-    "ground": "glass"
+    "ground": "glass",
+    "sign": "IMPERIAL APPLIANCE PLAZA",
+    "signTextColor": "#ffffff",
+    "signColor": "#c0243a",
+    "signFrom": [120.339207, 16.040796],
+    "source": "photo",
+    "note": "Appliance center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1378869740220802"
   },
   "f0f4fab1-bd11-42d6-a2af-a9c2303b82c9": {
     "wallColor": "#9c968f",
@@ -406,34 +461,52 @@
     "wallColor": "#8d8b90",
     "floors": 2,
     "class": "commercial",
+    "facade": "ribbon",
+    "sign": "JOHN REY AUTO SUPPLY",
+    "signTextColor": "#f0d030",
+    "signColor": "#2a2a2c",
+    "signFrom": [120.343297, 16.042536],
     "source": "photo",
-    "note": "Gray auto supply shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=3080193232172528",
-    "facade": "ribbon"
+    "note": "Gray auto supply shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=3080193232172528"
   },
   "d2f09646-cbd9-4c44-979c-789e6e9669a6": {
     "wallColor": "#a39a90",
     "floors": 2,
     "class": "commercial",
+    "facade": "ribbon",
+    "sign": "U SUPER SERVICE CENTER",
+    "signTextColor": "#c0282c",
+    "signColor": "#f2d62c",
+    "signFrom": [120.34338, 16.042569],
     "source": "photo",
-    "note": "Gray-brown row of shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=881178591284939",
-    "facade": "ribbon"
+    "note": "Gray-brown row of shops. Seen Jan 2026: https://www.mapillary.com/app/?pKey=881178591284939"
   },
   "6c9b4495-2f90-43dd-8d6f-f191f7274bd4": {
     "wallColor": "#e4e8e2",
     "accentColor": "#1f8a63",
     "class": "hospital",
+    "facade": "ribbon",
+    "sign": "NAZARETH GENERAL HOSPITAL",
+    "signTextColor": "#ffffff",
+    "signColor": "#1f8a63",
+    "signAt": "roof",
+    "signFrom": [120.340291, 16.041278],
     "source": "photo",
-    "note": "Nazareth General Hospital. Seen Jan 2026: https://www.mapillary.com/app/?pKey=916276800929870",
-    "facade": "ribbon"
+    "note": "Nazareth General Hospital. Seen Jan 2026: https://www.mapillary.com/app/?pKey=916276800929870"
   },
   "f888ecbc-d48f-4676-a008-b783ca0f5d84": {
     "wallColor": "#e3b45f",
     "accentColor": "#8f2336",
     "floors": 4,
     "class": "commercial",
+    "facade": "windows",
+    "sign": "YMCA",
+    "signTextColor": "#ffffff",
+    "signColor": "#8f2336",
+    "signAt": "roof",
+    "signFrom": [120.333095, 16.037925],
     "source": "photo",
-    "note": "YMCA building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1435684054843076",
-    "facade": "windows"
+    "note": "YMCA building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1435684054843076"
   },
   "6dfdb741-e518-4870-bad9-eec7ce8b1404": {
     "wallColor": "#d9d2c4",
@@ -441,6 +514,10 @@
     "floors": 2,
     "facade": "balcony",
     "class": "commercial",
+    "sign": "CACAPIT CANTEEN",
+    "signTextColor": "#ffffff",
+    "signColor": "#c4262e",
+    "signFrom": [120.332003, 16.035783],
     "source": "photo",
     "note": "Canteen with an upstairs balcony. Seen Jan 2026: https://www.mapillary.com/app/?pKey=874326525403187"
   },
@@ -449,6 +526,11 @@
     "floors": 5,
     "facade": "ribbon",
     "class": "commercial",
+    "sign": "Kawasaki",
+    "signTextColor": "#c8202c",
+    "signColor": "#e9e9ea",
+    "signAt": "band",
+    "signFrom": [120.331909, 16.035632],
     "source": "photo",
     "note": "Kawasaki dealer. Seen Jan 2026: https://www.mapillary.com/app/?pKey=25774065422249612"
   },
@@ -459,6 +541,10 @@
     "facade": "windows",
     "ground": "glass",
     "class": "commercial",
+    "sign": "ACA COMPUTER CENTER",
+    "signTextColor": "#ffffff",
+    "signColor": "#8f1f30",
+    "signFrom": [120.33172, 16.035232],
     "source": "photo",
     "note": "White building with a dark red canopy, salon and Cebuana. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1198009482490826"
   },
@@ -469,6 +555,10 @@
     "facade": "balcony",
     "ground": "glass",
     "class": "commercial",
+    "sign": "Pandayan Bookshop",
+    "signTextColor": "#3a2a14",
+    "signColor": "#f0c420",
+    "signFrom": [120.33152, 16.034857],
     "source": "photo",
     "note": "Pandayan Bookshop building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=887920867554721"
   },
@@ -477,6 +567,9 @@
     "facade": "windows",
     "ground": "glass",
     "class": "hotel",
+    "sign": "HOTEL LE DUC",
+    "signTextColor": "#8a7a62",
+    "signFrom": [120.331212, 16.034215],
     "source": "photo",
     "note": "Hotel Le Duc. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1355137329989744"
   },
@@ -517,6 +610,10 @@
     "facade": "windows",
     "ground": "glass",
     "class": "commercial",
+    "sign": "JJA JAPAN SURPLUS",
+    "signTextColor": "#c0242c",
+    "signColor": "#f4f4f2",
+    "signFrom": [120.328804, 16.029321],
     "source": "photo",
     "note": "Japan surplus shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1592908041954516"
   },
@@ -558,6 +655,9 @@
     "facade": "windows",
     "ground": "glass",
     "class": "commercial",
+    "sign": "Benelli",
+    "signTextColor": "#1c1c1e",
+    "signFrom": [120.346354, 16.039257],
     "source": "photo",
     "note": "Benelli motorcycle shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1561293568462607"
   },
@@ -568,6 +668,10 @@
     "floors": 1,
     "facade": "plain",
     "class": "commercial",
+    "sign": "MOTOLITE",
+    "signTextColor": "#c8202c",
+    "signColor": "#f2c51d",
+    "signFrom": [120.346392, 16.03918],
     "source": "photo",
     "note": "Yellow battery shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2395432107585232"
   },
@@ -605,6 +709,10 @@
     "floors": 2,
     "facade": "windows",
     "class": "commercial",
+    "sign": "CHAMTECH ENGINEERING",
+    "signTextColor": "#23408f",
+    "signColor": "#f7f7f5",
+    "signFrom": [120.346695, 16.038536],
     "source": "photo",
     "note": "Chamtech Engineering. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2810356659305876"
   },
@@ -623,6 +731,10 @@
     "facade": "windows",
     "ground": "glass",
     "class": "commercial",
+    "sign": "Jejoka",
+    "signTextColor": "#f6d23a",
+    "signColor": "#d8232a",
+    "signFrom": [120.347051, 16.037707],
     "source": "photo",
     "note": "Pale green building with dark green trim. Seen Jan 2026: https://www.mapillary.com/app/?pKey=872475268915508"
   },
@@ -677,6 +789,10 @@
     "shutterColor": "#5e4640",
     "facade": "ribbon",
     "class": "commercial",
+    "sign": "GMD'S PAINT CENTER",
+    "signTextColor": "#1c1c1e",
+    "signColor": "#e9e9e6",
+    "signFrom": [120.346868, 16.038121],
     "source": "photo",
     "note": "Paint center building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1581248149661310"
   },
@@ -704,6 +820,9 @@
     "facade": "windows",
     "ground": "glass",
     "class": "commercial",
+    "sign": "BOSCO CASME TRACTOR PARTS SUPPLY",
+    "signTextColor": "#ffffff",
+    "signFrom": [120.348088, 16.035132],
     "source": "photo",
     "note": "Tractor parts shop, green and white. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1294155599190840"
   },
@@ -722,6 +841,9 @@
     "facade": "windows",
     "ground": "glass",
     "class": "commercial",
+    "sign": "CCMDKC",
+    "signTextColor": "#ffffff",
+    "signFrom": [120.348198, 16.034898],
     "source": "photo",
     "note": "White and bright blue three-floor building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=854563484281035"
   },
@@ -730,6 +852,10 @@
     "floors": 2,
     "facade": "windows",
     "class": "commercial",
+    "sign": "DEVANT SERVICE CENTER",
+    "signTextColor": "#ffffff",
+    "signColor": "#3a3060",
+    "signFrom": [120.34821, 16.034843],
     "source": "photo",
     "note": "Long row of service centers. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1411380540476191"
   },
@@ -739,6 +865,11 @@
     "floors": 2,
     "facade": "balcony",
     "class": "commercial",
+    "sign": "PREMIO",
+    "signTextColor": "#ff5a3a",
+    "signColor": "#2a2470",
+    "signAt": "band",
+    "signFrom": [120.348534, 16.034126],
     "source": "photo",
     "note": "White building with arched balconies. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1554207178987275"
   },
@@ -748,6 +879,10 @@
     "floors": 2,
     "facade": "glass",
     "class": "commercial",
+    "sign": "LIGHTFORCE DAGUPAN",
+    "signTextColor": "#f0502c",
+    "signColor": "#3f78b8",
+    "signFrom": [120.348561, 16.034066],
     "source": "photo",
     "note": "Tan tire shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1489346135929186"
   },
@@ -792,6 +927,10 @@
     "facade": "ribbon",
     "ground": "glass",
     "class": "commercial",
+    "sign": "KALVIN'S WATERLINE",
+    "signTextColor": "#ffffff",
+    "signColor": "#1f8fa8",
+    "signFrom": [120.349477, 16.031911],
     "source": "photo",
     "note": "Water shop with a wide upper window. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2181184372702759"
   },
@@ -807,6 +946,10 @@
     "shutterColor": "#7a6a5c",
     "facade": "ribbon",
     "class": "commercial",
+    "sign": "CE COLOUR EXPERT",
+    "signTextColor": "#c0242c",
+    "signColor": "#f1f1ef",
+    "signFrom": [120.34967, 16.031416],
     "source": "photo",
     "note": "Car paint shop building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1059965019624906"
   },
@@ -816,6 +959,10 @@
     "floors": 2,
     "facade": "windows",
     "class": "commercial",
+    "sign": "MOTOLITE",
+    "signTextColor": "#ffffff",
+    "signColor": "#c8202c",
+    "signFrom": [120.349815, 16.031061],
     "source": "photo",
     "note": "White building with a battery and tire shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1190786182786014"
   },
@@ -824,6 +971,10 @@
     "shutterColor": "#7f7c86",
     "facade": "windows",
     "class": "commercial",
+    "sign": "E-LOCANDIA",
+    "signTextColor": "#c0242c",
+    "signColor": "#f1f1ef",
+    "signFrom": [120.350005, 16.030491],
     "source": "photo",
     "note": "Grey electronics service center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=878100668326265"
   },
@@ -833,6 +984,11 @@
     "facade": "balcony",
     "ground": "glass",
     "class": "commercial",
+    "sign": "ROPALI MOTORCYCLES",
+    "signTextColor": "#ffffff",
+    "signColor": "#c0283c",
+    "signAt": "band",
+    "signFrom": [120.35007, 16.030298],
     "source": "photo",
     "note": "Ropali motorcycle shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2971130633084166"
   },
@@ -840,6 +996,10 @@
     "wallColor": "#e2e0d8",
     "facade": "windows",
     "class": "commercial",
+    "sign": "COQUIA ADS",
+    "signTextColor": "#ffffff",
+    "signColor": "#d99a1c",
+    "signFrom": [120.350133, 16.030107],
     "source": "photo",
     "note": "Coquia Ads. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1595960701417019"
   },
@@ -850,6 +1010,10 @@
     "facade": "balcony",
     "ground": "glass",
     "class": "commercial",
+    "sign": "LABALOVE",
+    "signTextColor": "#ffffff",
+    "signColor": "#2456a6",
+    "signFrom": [120.350194, 16.029942],
     "source": "photo",
     "note": "White shop building with a curved top and blue edge. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1209828297954875"
   },
@@ -868,6 +1032,10 @@
     "shutterColor": "#3f3c3c",
     "facade": "plain",
     "class": "commercial",
+    "sign": "ANDYSON AUTO SUPPLY",
+    "signTextColor": "#2f62a8",
+    "signColor": "#e8ecef",
+    "signFrom": [120.350518, 16.028947],
     "source": "photo",
     "note": "Andyson Auto Supply. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2121023708730937"
   },
@@ -877,6 +1045,10 @@
     "facade": "ribbon",
     "ground": "glass",
     "class": "commercial",
+    "sign": "MOTOLITE",
+    "signTextColor": "#ffffff",
+    "signColor": "#c8202c",
+    "signFrom": [120.350556, 16.028841],
     "source": "photo",
     "note": "Tire and battery center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1420493762515498"
   },
@@ -895,6 +1067,10 @@
     "shutterColor": "#c9c9cc",
     "facade": "ribbon",
     "class": "commercial",
+    "sign": "STILLWATER",
+    "signTextColor": "#e0c088",
+    "signColor": "#3f2a22",
+    "signFrom": [120.35061, 16.028658],
     "source": "photo",
     "note": "White and brown building with a cafe. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1152749973598985"
   },
@@ -903,6 +1079,10 @@
     "shutterColor": "#d0cdbf",
     "facade": "plain",
     "class": "commercial",
+    "sign": "DENSO",
+    "signTextColor": "#ffffff",
+    "signColor": "#c8202c",
+    "signFrom": [120.350741, 16.028318],
     "source": "photo",
     "note": "White gabled Denso shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1590075615218974"
   },
@@ -911,6 +1091,11 @@
     "shutterColor": "#a9a5a8",
     "facade": "plain",
     "class": "commercial",
+    "sign": "MIQIMI FURNITURE",
+    "signTextColor": "#ffffff",
+    "signColor": "#4c4c50",
+    "signAt": "band",
+    "signFrom": [120.3507, 16.028401],
     "source": "photo",
     "note": "Miqimi Furniture. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1628891468125814"
   },
@@ -919,6 +1104,11 @@
     "shutterColor": "#8d929a",
     "facade": "plain",
     "class": "commercial",
+    "sign": "AJC TILES CENTER INC.",
+    "signTextColor": "#f0f0f0",
+    "signColor": "#85888c",
+    "signAt": "band",
+    "signFrom": [120.350785, 16.028158],
     "source": "photo",
     "note": "AJC Tiles Center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=927943042939154"
   },
@@ -928,6 +1118,10 @@
     "facade": "plain",
     "ground": "glass",
     "class": "commercial",
+    "sign": "Floor Center",
+    "signTextColor": "#ffffff",
+    "signColor": "#b81c28",
+    "signFrom": [120.350835, 16.028014],
     "source": "photo",
     "note": "Floor Center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1229296981880705"
   },
@@ -937,6 +1131,11 @@
     "facade": "plain",
     "ground": "glass",
     "class": "commercial",
+    "sign": "JARVA ENTERPRISES",
+    "signTextColor": "#2f8fd0",
+    "signColor": "#e8b878",
+    "signAt": "band",
+    "signFrom": [120.350912, 16.027835],
     "source": "photo",
     "note": "Bolts and screws shop with a yellow sign band. Seen Jan 2026: https://www.mapillary.com/app/?pKey=913403367823965"
   },
@@ -964,6 +1163,10 @@
     "facade": "plain",
     "ground": "glass",
     "class": "commercial",
+    "sign": "RUSI",
+    "signTextColor": "#e0b820",
+    "signColor": "#262422",
+    "signFrom": [120.35112, 16.027238],
     "source": "photo",
     "note": "Rusi motorcycle shop, black and yellow. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2162606277811580"
   },
@@ -1028,6 +1231,11 @@
     "floors": 1,
     "facade": "plain",
     "class": "commercial",
+    "sign": "MR TIRE SUPPLY",
+    "signTextColor": "#ffffff",
+    "signColor": "#1c1c1e",
+    "signAt": "band",
+    "signFrom": [120.351587, 16.026052],
     "source": "photo",
     "note": "Black tire shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=825352537208978"
   },
@@ -1073,6 +1281,10 @@
     "facade": "ribbon",
     "ground": "glass",
     "class": "commercial",
+    "sign": "SUPER PAN Bakery",
+    "signTextColor": "#6a3f86",
+    "signColor": "#d8b878",
+    "signFrom": [120.351901, 16.025217],
     "source": "photo",
     "note": "Bakery building, pale teal. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2032072257336300"
   },
@@ -1083,6 +1295,10 @@
     "facade": "plain",
     "ground": "glass",
     "class": "commercial",
+    "sign": "DENTAL CLINIC",
+    "signTextColor": "#ffffff",
+    "signColor": "#1f6a4a",
+    "signFrom": [120.351929, 16.025177],
     "source": "photo",
     "note": "White dental clinic with a green roof. Seen Jan 2026: https://www.mapillary.com/app/?pKey=25764600196564518"
   },
@@ -1102,6 +1318,11 @@
     "floors": 1,
     "facade": "plain",
     "class": "commercial",
+    "sign": "MDB METAL & STAINLESS CENTER",
+    "signTextColor": "#2f4f8f",
+    "signColor": "#dfe3e8",
+    "signAt": "band",
+    "signFrom": [120.352081, 16.024792],
     "source": "photo",
     "note": "Metal and stainless center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=25658093723848965"
   },
@@ -1119,6 +1340,11 @@
     "floors": 2,
     "facade": "glass",
     "class": "commercial",
+    "sign": "DATUIN MACHINE WORKS",
+    "signTextColor": "#7a2a6a",
+    "signColor": "#e8b020",
+    "signAt": "roof",
+    "signFrom": [120.352537, 16.023614],
     "source": "photo",
     "note": "Yellow machine works with a red frame. Seen Jan 2026: https://www.mapillary.com/app/?pKey=3180617682327258"
   },

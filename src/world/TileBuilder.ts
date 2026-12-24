@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCathedral } from '../regions/pangasinan/dagupan/cathedral';
-import { buildLuzonFront } from '../regions/pangasinan/dagupan/universityOfLuzon';
+import { PlacedSign, SignText, buildSignMesh, placeSign, wallSeenFrom } from './BuildingSigns';
+import { LUZON_ENTRANCE_AT, LUZON_PORCH_M, buildLuzonFront } from '../regions/pangasinan/dagupan/universityOfLuzon';
 import { EXPLORER_CONFIG } from '../config';
 import { LocalProjection } from '../geo/projection';
 import { BuildingKind, classifyBuilding, parseHexColor } from './BuildingClassifier';
@@ -1441,6 +1442,7 @@ export function buildTileMesh(
     roofPatches,
     beacons,
     waterTanks,
+    signs,
   } = buildRealisticBuildings(
     data.buildings,
     data.pois,
@@ -1487,6 +1489,13 @@ export function buildTileMesh(
     mesh.receiveShadow = true;
     group.add(mesh);
     geometriesToDispose.push(pitchedRoofGeo);
+  }
+
+  const signMesh = buildSignMesh(signs);
+  if (signMesh) {
+    group.add(signMesh);
+    geometriesToDispose.push(signMesh.geometry);
+    materialsToDispose.push(signMesh.material as THREE.Material);
   }
 
   // 5. Build Aligned Mitered Main Roads, Elevated Skyways (with Viaduct Underdecks & Piers), & Street Props
@@ -2667,7 +2676,9 @@ function buildRealisticBuildings(
   roofPatches: RoofPatch[];
   beacons: Array<{ x: number; y: number; z: number }>;
   waterTanks: Array<{ x: number; y: number; z: number }>;
+  signs: PlacedSign[];
 } {
+  const signs: PlacedSign[] = [];
   const buckets = {} as Record<BuildingKind, WallBucket>;
   for (const kind of ALL_BUILDING_KINDS) {
     buckets[kind] = createWallBucket();
@@ -3045,6 +3056,33 @@ function buildRealisticBuildings(
         if ((part === 'luzon-entrance' || part === 'luzon-panel') && fronts.length > 0) {
           flatRoofGeos.push(...buildLuzonFront(part, fronts[0], groundY, topY));
         }
+        const sign = b.props['sign'] as SignText | undefined;
+        const camera = b.props['signFrom'] as { x: number; z: number } | undefined;
+        const openWalls = outer
+          .map((p, i) => ({ role: roles[i], f: wallFrame(p, outer[(i + 1) % outer.length], area) }))
+          .filter(({ role, f }) => role !== 'party' && f.len >= 2.5)
+          .map(({ f }) => f);
+        // The University of Luzon's name belongs on its porch, wherever the photo was taken from
+        const f = (camera && part !== 'luzon-entrance' ? wallSeenFrom(openWalls, camera) : undefined) ?? fronts[0];
+        if (sign && f) {
+          const oneFloor = topY - groundY < floorM * 1.5;
+          const overRoad = isPointOnDrivableRoad((f.left.x + f.right.x) / 2 + f.nx, (f.left.z + f.right.z) / 2 + f.nz, roadClearanceSegs, 0.1);
+          const { placed, board } =
+            part === 'luzon-entrance'
+              ? placeSign(sign, f, f.len * LUZON_ENTRANCE_AT, groundY + (topY - groundY) * 0.49, LUZON_PORCH_M, 0.9, 9)
+              : b.props['signAt'] === 'roof'
+                ? placeSign(sign, f, f.len / 2, topY - (wantsPitched ? 0.4 : 0.15), wantsPitched ? 0.04 : 0.32, wantsPitched ? 0.6 : 1.2, f.len * 0.95)
+                : placeSign(
+                    sign, f, f.len / 2,
+                    groundY + floorM * (oneFloor ? 0.89 : 1.02),
+                    style === 'balcony' && !overRoad && fronts.some((w) => w.left === f.left) ? 0.9 : 0.04,
+                    oneFloor ? 0.65 : 1.1,
+                    f.len * 0.95,
+                    b.props['signAt'] === 'band'
+                  );
+          signs.push(placed);
+          if (board) flatRoofGeos.push(board);
+        }
       } else if (townKind === 'commercial' && topY - groundY > 3) {
         accentColor.setHex(confirmedAccent ?? [0x9aa0a2, 0x7c5a48, 0x3f6b55, 0x8f3b30, 0x44627f][Math.floor(((hash * 31.3) % 1) * 5)]);
         roles.forEach((role, i) => {
@@ -3230,7 +3268,7 @@ function buildRealisticBuildings(
     for (const g of pitchedRoofGeos) g.dispose();
   }
 
-  return { wallGeosByKind, brickGeo, flatRoofGeo, pitchedRoofGeo, roofPatches, beacons, waterTanks };
+  return { wallGeosByKind, brickGeo, flatRoofGeo, pitchedRoofGeo, roofPatches, beacons, waterTanks, signs };
 }
 
 function prepareRoadPolyline(

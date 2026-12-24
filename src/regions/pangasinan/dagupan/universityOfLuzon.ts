@@ -11,6 +11,10 @@ const BROWN = 0x3b2422;
 const DARK = 0x1d1c1e;
 const CREST = 0x8a4a1c;
 
+/** Middle of the entrance as a share of the wall, and how far its porch stands out */
+export const LUZON_ENTRANCE_AT = 0.4425;
+export const LUZON_PORCH_M = 1.8;
+
 export type LuzonPart = 'luzon-entrance' | 'luzon-panel';
 
 export function buildLuzonFront(part: LuzonPart, f: WallFrame, groundY: number, topY: number): THREE.BufferGeometry[] {
@@ -45,7 +49,7 @@ export function buildLuzonFront(part: LuzonPart, f: WallFrame, groundY: number, 
   };
   const shape = (outline: THREE.Shape, y: number, out0: number, out1: number) => {
     const g = new THREE.ExtrudeGeometry(outline, { depth: out1 - out0, bevelEnabled: false, curveSegments: 14 });
-    g.translate(f.len * 0.4425, y * tall, out0);
+    g.translate(f.len * LUZON_ENTRANCE_AT, y * tall, out0);
     return place(g, WHITE);
   };
 
@@ -58,9 +62,9 @@ export function buildLuzonFront(part: LuzonPart, f: WallFrame, groundY: number, 
     ];
   }
 
-  const mid = f.len * 0.4425;
+  const mid = f.len * LUZON_ENTRANCE_AT;
   const width = 9.6;
-  const depth = 1.8;
+  const depth = LUZON_PORCH_M;
   const parts = [
     box(mid, width, 0.55, 1.09, 0, 0.5, YELLOW),
     box(mid + 5.9 - width - 2.2, 0.3, 0.5, 1.09, 0, 0.9, YELLOW),

@@ -40,6 +40,9 @@ interface BakedBuilding {
   /** Confirmed look of the upper floors, and of the ground floor when it is not shuttered */
   u?: string;
   g?: string;
+  /** Confirmed sign: name, letter color, board color (empty for loose letters), 'roof' or 'band' (whole wall),
+   *  then where the photo was taken, in millionths of a degree */
+  x?: [string, string, string, string, number?, number?];
   /** Confirmed shutter color */
   t?: string;
   /** Confirmed color of the roof edge and shop awnings */
@@ -140,7 +143,8 @@ export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projectio
       for (let i = 2; i < flat.length; i++) flat[i] += flat[i - 2];
       return toLocal(flat);
     })),
-    props: { baked: true, render_height: b.h, render_min_height: b.m ?? 0, class: b.c, name: b.n, roof: b.f, colour: b.w, accent: b.a, facade: b.u, ground: b.g, shutter: b.t, confirmed: b.k === 1, model: b.l, wallsOnly: b.s === 'p' || b.s === 'd' },
+    props: { baked: true, render_height: b.h, render_min_height: b.m ?? 0, class: b.c, name: b.n, roof: b.f, colour: b.w, accent: b.a, facade: b.u, ground: b.g, shutter: b.t, sign: b.x && { text: b.x[0], ink: b.x[1], board: b.x[2] || null }, signAt: b.x?.[3],
+      signFrom: b.x?.[4] && b.x[5] ? projection.latLngToLocal(b.x[5] / 1e6, b.x[4] / 1e6) : undefined, confirmed: b.k === 1, model: b.l, wallsOnly: b.s === 'p' || b.s === 'd' },
   }));
   data.roads = [];
   data.roadNames = [];

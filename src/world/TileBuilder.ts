@@ -4,6 +4,7 @@ import { EXPLORER_CONFIG } from '../config';
 import { LocalProjection } from '../geo/projection';
 import { BuildingKind, classifyBuilding } from './BuildingClassifier';
 import { ProjectedOverpassData } from './OverpassEnricher';
+import { buildBankWalls, buildLandMask, buildWaterSurface, findBankEdges } from './LevelWater';
 import { FacadeMaterialSet } from './ProceduralTextures';
 import { RawGraphRoad, SolvedRoadGraph, buildSolvedRoadGraph, samplePointAtDist } from './RoadGraph';
 import { TerrainElevation } from './TerrainElevation';
@@ -128,6 +129,8 @@ const terrainMaterial = new THREE.MeshStandardMaterial({
   polygonOffsetFactor: 4,
   polygonOffsetUnits: 4,
 });
+
+const bankMaterial = new THREE.MeshStandardMaterial({ color: 0x8b8574, roughness: 0.95, side: THREE.DoubleSide });
 
 const dashMaterial = new THREE.MeshBasicMaterial({
   vertexColors: true,
@@ -1319,6 +1322,18 @@ export function buildTileMesh(
   const residentialIds = new Set(preparedRoads.filter((r) => r.cls === 'residential').map((r) => r.roadId));
   const buildingPushSegs = roadClearanceSegs.filter((s) => !residentialIds.has(s.roadId));
 
+  // Baked city tiles have flat water at a known level; live tiles drape water over the terrain
+  const tidalLevel = terrain.baked.tidalLevelAt(data.z, data.x, data.y);
+  const levelWater =
+    tidalLevel === null
+      ? []
+      : data.water
+          .map((w) => (w.props['class'] === 'ocean' ? { ...w, props: { ...w.props, level: tidalLevel } } : w))
+          .filter((w) => Number.isFinite(w.props['level']));
+  const drapedWater = levelWater.length > 0 ? data.water.filter((w) => w.props['class'] !== 'ocean' && !Number.isFinite(w.props['level'])) : data.water;
+  const banks = findBankEdges(levelWater, tileFrac);
+  const toLocalY = (level: number) => level - terrain.originElevation;
+
   // 1. REAL 1:1 Elevation 3D Terrain Mesh draped with Real Satellite World Imagery + Roadbed Carving!
   const terrainGeo = buildTerrainPatch(
     data.x,
@@ -1326,11 +1341,18 @@ export function buildTileMesh(
     data.z,
     projection,
     terrain,
-    roadClearanceSegs
+    roadClearanceSegs,
+    tileFrac
   );
   if (terrainGeo) {
     const tileTerrainMat = materials.ground.clone();
     tileTerrainMat.vertexColors = true;
+    if (levelWater.length > 0) {
+      const landMask = buildLandMask(levelWater, banks, tileFrac);
+      tileTerrainMat.alphaMap = landMask;
+      tileTerrainMat.alphaTest = 0.5;
+      materialsToDispose.push(landMask as unknown as THREE.Material);
+    }
     const tMesh = new THREE.Mesh(terrainGeo, tileTerrainMat);
     tMesh.receiveShadow = true;
     tMesh.frustumCulled = false; // Prevent false frustum culling on tall mountain ridges 
@@ -1364,7 +1386,17 @@ export function buildTileMesh(
   }
 
   // 3. Shimmering Water
-  const waterGeos = buildDrapedPolygons(data.water, 0.08, getY, true);
+  if (levelWater.length > 0) {
+    const surfaceGeo = buildWaterSurface(levelWater, toLocalY);
+    const surface = new THREE.Mesh(surfaceGeo, materials.water);
+    surface.receiveShadow = true;
+    const wallGeo = buildBankWalls(banks, getY, toLocalY);
+    const walls = new THREE.Mesh(wallGeo, bankMaterial);
+    walls.receiveShadow = true;
+    group.add(surface, walls);
+    geometriesToDispose.push(surfaceGeo, wallGeo);
+  }
+  const waterGeos = buildDrapedPolygons(drapedWater, 0.08, getY, true);
   if (waterGeos) {
     const mesh = new THREE.Mesh(waterGeos, materials.water);
     mesh.receiveShadow = true;
@@ -1874,16 +1906,18 @@ function buildTerrainPatch(
   tz: number,
   projection: LocalProjection,
   terrain: TerrainElevation,
-  roadSegs: MainRoadSegment[]
+  roadSegs: MainRoadSegment[],
+  tileFrac: TileFrac
 ): THREE.BufferGeometry | null {
   const bounds = projection.tileBoundsLocal(tx, ty, tz);
   const segs = 96; // High-resolution ~24m real terrain grid for crisp mountains, slopes & roadbeds!
-  // Slight 24m overlap ensures MVT tile-border buildings always sit over solid mountain terrain
-  const geo = new THREE.PlaneGeometry(bounds.width + 24, bounds.height + 24, segs, segs);
+  // Small overlap hides hairline gaps: neighboring tiles are not perfectly parallel in local meters
+  const geo = new THREE.PlaneGeometry(bounds.width + 4, bounds.height + 4, segs, segs);
   geo.rotateX(-Math.PI / 2);
   geo.translate(bounds.centerX, 0, bounds.centerZ);
 
   const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
   const colors = new Float32Array(pos.count * 3);
   const lowCol = new THREE.Color(0xb4bfa8);
   const hillCol = new THREE.Color(0x7c9c6e);
@@ -1897,6 +1931,9 @@ function buildTerrainPatch(
     const vx = pos.getX(i);
     const vz = pos.getZ(i);
     let vy = terrain.getLocalY(vx, vz, projection);
+    // Pin the aerial photo and land mask to the tile's true corners, not to the overlapping mesh
+    const frac = tileFrac(vx, vz);
+    uv.setXY(i, frac.u, 1 - frac.v);
 
     // Gently depress terrain right underneath ground-level main roads to form a crisp roadbed cut
     let nearRoad = false;

@@ -2,10 +2,10 @@
 
 ## Active / Open
 - **Most Dagupan road widths are estimates:** no OSM road there has a width tag, so 325 widths come from lane counts and 4,488 from road class. Add measured widths to `data/pangasinan/dagupan/overrides/roads.json`.
-- **Water follows the noisy DEM:** terrain pokes through rivers and ponds in places. Needs explicit water levels.
+- **Water levels are estimates:** Dagupan's tidal level is 0 m EGM2008, the surface Copernicus DEM gives its rivers. The real mean sea level may differ by up to about a meter. Set `tidalLevelM` in `city.json` if a gauge reading becomes available.
+- **Walking on rivers:** the ground height over water is the bank height, so walkers cross rivers just above the surface.
 - **Missing fishponds:** ponds visible in the imagery north of Pantal Road are not mapped as water in OSM.
 - **Travel is not fenced:** search, teleport and joining players are limited to Pangasinan, but driving, walking or flying across the border still streams neighboring provinces.
-- **Dagupan DEM is noisy:** Terrarium samples range from -9 to 22 m across a flat delta city.
 - **Bridge height across tile borders (live tiles only; fixed in baked Dagupan):** deck height is decided per tile, so a long bridge or flyover can change height at a `z=14` border when only one tile sees its landing or the road beneath it (e.g. the 342 m Dagupan bridge near local `-470,-278`: 1.4 m vs 8.5 m). Fixing it needs road data from neighboring tiles.
 - **Steep flyovers:** a flyover that crosses a road close to its landing climbs very steeply (some over 100% grade), because OSM leaves the approach embankment on the ground road.
 - **Dense junction clusters:** junctions a few meters apart (e.g. Baguio near local `333,-511`) can still show small gaps, overlapping asphalt and thin curb lines.
@@ -14,6 +14,7 @@
 - **Vite bundle size warning:** `dist/assets/index-*.js` is ~730 KB (~203 KB gzip) because Three.js is bundled in a single chunk; adding `manualChunks` in `vite.config.ts` can split `three` into a separate vendor chunk.
 
 ## Resolved
+- **2026-12-24:** Dagupan terrain noise and land poking through water, replaced with DeltaDTM and flat water levels. Aerial photos were also stretched by up to 12 m at tile edges.
 - **2026-12-24:** First-time visitors no longer start at midnight (a missing saved hour was read as 0).
 - **2026-12-24:** Fixed unconnected junctions at shared OSM vertices, roads drawn twice along tile borders, bridges floating 8.5 m above their approach roads, and bridge paint sinking into sloped decks.
 - **2026-12-21:** Fixed horizon ground skirt (`skirtMesh`) rising through streets when flying above `45 m` in Drone Mode (anchored to `groundY - 42`).

@@ -1,9 +1,19 @@
 {
- "format": 1,
+ "format": 2,
  "id": "dagupan",
  "name": "Dagupan City",
  "snapshot": "2026-12-24T01:49:13Z",
- "attribution": "© OpenStreetMap contributors (ODbL)",
+ "attribution": "© OpenStreetMap contributors (ODbL); terrain: DeltaDTM v1.1 (CC BY 4.0), produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018",
+ "terrain": {
+  "zoom": 14,
+  "minX": 13666,
+  "maxX": 13670,
+  "minY": 7448,
+  "maxY": 7453,
+  "cols": 481,
+  "rows": 577,
+  "tidalLevelM": 0
+ },
  "tiles": [
   "14/13666/7448",
   "14/13666/7449",

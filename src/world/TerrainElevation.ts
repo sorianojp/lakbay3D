@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { EXPLORER_CONFIG } from '../config';
 import { LocalProjection, latLngToTile } from '../geo/projection';
+import { BAKED_CITIES } from '../regions/pangasinan/registry';
+import { BakedTerrain } from './BakedTerrain';
 
 const DEM_ZOOM = EXPLORER_CONFIG.streaming.demZoom; // ~9.7km per tile, fast & crisp for urban/mountain terrain
 const TILE_SIZE = 256;
@@ -30,6 +32,7 @@ export class TerrainElevation {
   private tiles = new Map<string, DemTile>();
   private inFlight = new Map<string, Promise<DemTile | null>>();
   private satTextures = new Map<string, SatCacheEntry>();
+  public readonly baked = new BakedTerrain(BAKED_CITIES);
   public originElevation = 0;
   public enabled = true;
 
@@ -50,7 +53,7 @@ export class TerrainElevation {
         loads.push(this.loadTile(DEM_ZOOM, tx + dx, ty + dy));
       }
     }
-    await Promise.all(loads);
+    await Promise.all([...loads, this.baked.load()]);
     this.originElevation = this.sampleRawElevation(lat, lng);
   }
 
@@ -256,6 +259,11 @@ export class TerrainElevation {
     const fy =
       ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
 
+    return this.baked.sample(fx / n, fy / n, () => this.sampleLive(fx, fy)) ?? this.sampleLive(fx, fy);
+  }
+
+  /** Bilinear height from the live DEM, at a position in DEM tile units */
+  private sampleLive(fx: number, fy: number): number {
     const tx = Math.floor(fx);
     const ty = Math.floor(fy);
     const tile = this.tiles.get(`${DEM_ZOOM}/${tx}/${ty}`);

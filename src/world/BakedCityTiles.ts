@@ -2,7 +2,7 @@ import { LocalProjection } from '../geo/projection';
 import { ParsedTileData } from './TileFetcher';
 
 /** Must match FORMAT in pipeline/bake.mjs */
-const SUPPORTED_FORMAT = 1;
+const SUPPORTED_FORMAT = 2;
 
 interface BakedRoad {
   id: number;
@@ -25,8 +25,31 @@ interface BakedRoad {
 
 export interface BakedTile {
   roads: BakedRoad[];
-  water: Array<{ kind: string; name?: string; rings: number[][] }>;
+  water: Array<{ kind: string; name?: string; level: number; rings: number[][] }>;
   waterways: Array<{ kind: string; name?: string; points: number[] }>;
+}
+
+export interface CityManifest {
+  format: number;
+  tiles: string[];
+  terrain: {
+    zoom: number; minX: number; maxX: number; minY: number; maxY: number;
+    cols: number; rows: number; tidalLevelM: number;
+  };
+}
+
+const manifests = new Map<string, Promise<CityManifest>>();
+
+export function loadCityManifest(id: string): Promise<CityManifest> {
+  let manifest = manifests.get(id);
+  if (!manifest) {
+    manifest = fetchJson<CityManifest>(`/cities/${id}/manifest.json`).then((m) => {
+      if (m.format !== SUPPORTED_FORMAT) throw new Error(`unsupported format ${m.format}`);
+      return m;
+    });
+    manifests.set(id, manifest);
+  }
+  return manifest;
 }
 
 /** Loads per-city tiles produced by `npm run city:bake` */
@@ -57,8 +80,7 @@ export class BakedCityTiles {
     await Promise.all(
       this.cityIds.map(async (id) => {
         try {
-          const manifest = await fetchJson<{ format: number; tiles: string[] }>(`/cities/${id}/manifest.json`);
-          if (manifest.format !== SUPPORTED_FORMAT) throw new Error(`unsupported format ${manifest.format}`);
+          const manifest = await loadCityManifest(id);
           for (const key of manifest.tiles) index.set(key, `/cities/${id}/tiles/${key.replace(/\//g, '-')}.json`);
         } catch (err) {
           console.warn(`[BakedCityTiles] No baked data for ${id}, using live tiles:`, err);
@@ -104,7 +126,7 @@ export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projectio
   }
   data.water = [
     ...data.water.filter((w) => w.props['class'] === 'ocean'),
-    ...baked.water.map((w) => ({ rings: w.rings.map(toLocal), props: { class: w.kind, name: w.name } })),
+    ...baked.water.map((w) => ({ rings: w.rings.map(toLocal), props: { class: w.kind, name: w.name, level: w.level } })),
   ];
   data.waterways = baked.waterways.map((w) => ({ points: toLocal(w.points), props: { class: w.kind, name: w.name } }));
 }

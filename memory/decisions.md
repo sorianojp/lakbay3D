@@ -38,3 +38,9 @@
 
 ## 2026-12-24 — Residential Streets Never Move Buildings
 - **Why:** Their widths are mostly estimates, while building footprints are mapped. Nudging had shifted or removed 563 of about 4,460 buildings around downtown.
+
+## 2026-12-24 — DeltaDTM v1.1 for City Terrain
+- **Why:** It is bare-earth, made for low coasts, and CC BY 4.0 (credit DeltaDTM and Copernicus). Dagupan land is a plausible 1.2 to 3.7 m, versus up to 22 m in Terrarium. The fetch script reads one tile out of the 17 GB archive with range requests.
+
+## 2026-12-24 — Water Is Cut Out of the Terrain, Not Draped Over It
+- **Why:** A 24 m terrain grid cannot follow a riverbank, so land poked through draped water. A per-tile mask gives exact shorelines without a denser mesh. Ground height under rivers is interpolated between the banks so bridge decks do not sag.

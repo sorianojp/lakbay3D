@@ -2,8 +2,9 @@
 import fs from 'node:fs/promises';
 import { boundsOverlap, clipPolygon, tileBounds } from './lib/geo.mjs';
 import { checkOverrides, normalizeRoads, normalizeWater, outsideWater, roadsForTile, solveBridges } from './lib/normalize.mjs';
+import { buildTerrain, readDem, setWaterLevels } from './lib/terrain.mjs';
 
-const FORMAT = 1;
+const FORMAT = 2;
 const BUFFER_M = 60;
 const cityPath = process.argv[2] ?? 'pangasinan/dagupan';
 const dir = new URL(`../data/${cityPath}/`, import.meta.url);
@@ -20,11 +21,18 @@ const water = normalizeWater(rawWater.elements);
 const bridges = solveBridges(roads, water.bridgeAreas, water.polygons, refLat);
 const streams = water.lines.flatMap((l) => outsideWater(l, water.polygons, refLat).map((points) => ({ ...l, points })));
 
+const se = tileBounds(zoom, tiles.maxX, tiles.maxY);
+const nw = tileBounds(zoom, tiles.minX, tiles.minY);
+const dems = await Promise.all(city.elevation.demTiles.map(async (id) => readDem(await fs.readFile(new URL(`raw/DeltaDTM_v1_1_${id}.tif`, dir)))));
+const terrain = buildTerrain(dems, water.polygons, { zoom, tiles, ...city.elevation });
+setWaterLevels(water.polygons, terrain, { west: nw.west, north: nw.north, east: se.east, south: se.south }, city.elevation.tidalLevelM);
+
 const problems = checkOverrides(overrides, new Set(roads.map((r) => r.id)));
 if (roads.length < city.minRoads) problems.push(`only ${roads.length} roads, expected at least ${city.minRoads}`);
 if (water.polygons.length < city.minWaterPolygons) problems.push(`only ${water.polygons.length} water polygons, expected at least ${city.minWaterPolygons}`);
 for (const name of city.requiredBridges) if (!bridges.some((b) => b.name === name)) problems.push(`missing bridge: ${name}`);
 for (const r of roads) if (r.points.length < 2 || r.points.flat().some((v) => !Number.isFinite(v))) problems.push(`road ${r.id}: bad geometry`);
+if (terrain.heights.some((h) => !Number.isFinite(h) || h > 300)) problems.push('terrain has impossible heights');
 if (problems.length > 0) {
   console.error(`Nothing written. Fix these first:\n- ${problems.join('\n- ')}`);
   process.exit(1);
@@ -50,7 +58,7 @@ for (let x = tiles.minX; x <= tiles.maxX; x++) {
     const tile = {
       roads: roadsForTile(roads, b, BUFFER_M).map(packRoad),
       water: water.polygons.filter((p) => boundsOverlap(p.bounds, b)).flatMap((p) =>
-        clipPolygon(p.rings, b).map((rings) => ({ kind: p.kind, name: p.name, rings: rings.map(q) }))
+        clipPolygon(p.rings, b).map((rings) => ({ kind: p.kind, name: p.name, level: Math.round(p.level * 100) / 100, rings: rings.map(q) }))
       ),
       waterways: streams.filter((s) => s.points.some(([lng, lat]) => lng >= b.west && lng < b.east && lat >= b.south && lat < b.north))
         .map((s) => ({ kind: s.kind, name: s.name, points: q(s.points) })),
@@ -62,13 +70,23 @@ for (let x = tiles.minX; x <= tiles.maxX; x++) {
   }
 }
 
+// Little-endian Int16 centimeters
+const packed = Buffer.alloc(terrain.heights.length * 2);
+terrain.heights.forEach((h, i) => packed.writeInt16LE(Math.round(h * 100), i * 2));
+await fs.writeFile(new URL('terrain.bin', outDir), packed);
+
 const count = (list, f) => list.reduce((m, r) => ({ ...m, [f(r)]: (m[f(r)] ?? 0) + 1 }), {});
 await fs.writeFile(new URL('manifest.json', outDir), JSON.stringify({
   format: FORMAT, id: city.id, name: city.name, snapshot: rawRoads.osm3s.timestamp_osm_base,
-  attribution: '© OpenStreetMap contributors (ODbL)', tiles: keys, bridges,
+  attribution: '© OpenStreetMap contributors (ODbL); terrain: DeltaDTM v1.1 (CC BY 4.0), produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018',
+  terrain: { zoom, ...tiles, cols: terrain.cols, rows: terrain.rows, tidalLevelM: city.elevation.tidalLevelM },
+  tiles: keys, bridges,
 }, null, 1));
 
 console.log(`${keys.length} tiles, ${(bytes / 1e6).toFixed(2)} MB, snapshot ${rawRoads.osm3s.timestamp_osm_base}`);
 console.log('roads', roads.length, count(roads, (r) => r.cls), 'width source', count(roads, (r) => r.widthSource));
 console.log(`water ${water.polygons.length} polygons (${water.openRings} unclosed rings skipped), ${streams.length} stream pieces`);
 console.log(`bridges ${bridges.length}, passing over roads: ${bridges.filter((b) => b.passesOver).map((b) => `${b.name ?? b.road ?? b.cls} ${b.lengthM}m x${b.crosses} @${b.at}`).join('; ') || 'none'}`);
+const sorted = Float64Array.from(terrain.heights).sort();
+const pct = (p) => sorted[Math.floor(p * (sorted.length - 1))].toFixed(2);
+console.log(`terrain ${terrain.cols}x${terrain.rows}, heights ${pct(0)} / ${pct(0.5)} / ${pct(1)} m (min / median / max), DEM covers ${(terrain.coverage * 100).toFixed(0)}% of cells outside mapped ponds and rivers, ${terrain.raised} cells raised above the tide`);

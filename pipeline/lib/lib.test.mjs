@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { assembleRings, clipPolygon } from './geo.mjs';
 import { checkOverrides, normalizeRoads, normalizeWater, outsideWater, roadsForTile, solveBridges } from './normalize.mjs';
 
+import { parseDirectory } from './remote-zip.mjs';
+import { fillGaps, sampleDem, setWaterLevels } from './terrain.mjs';
+
 const way = (id, nodes, pts, tags) => ({ type: 'way', id, nodes, tags, geometry: pts.map(([lon, lat]) => ({ lon, lat })) });
 const D = 0.001; // about 110 m
 
@@ -76,4 +79,38 @@ test('stream lines stop at water polygons; islands stay as holes', () => {
 
 test('rejects bad overrides', () => {
   assert.equal(checkOverrides({ 9: { width: 99 } }, new Set([1])).length, 3);
+});
+
+test('DEM sampling skips empty cells', () => {
+  const dem = { west: 0, east: 2, south: 0, north: 1, width: 2, height: 1, nodata: -9999, data: [4, -9999] };
+  assert.equal(sampleDem(dem, 0.6, 0.5), 4);
+  assert.equal(sampleDem(dem, 1.5, 0.5), null);
+});
+
+test('gaps fill smoothly between their banks', () => {
+  const out = fillGaps([1, null, null, null, 5], 5, 1);
+  assert.deepEqual([...out].map((v) => Math.round(v * 100) / 100), [1, 2, 3, 4, 5]);
+});
+
+test('rivers use the tidal level and ponds sit below their banks', () => {
+  const ring = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const bounds = { west: 0, east: 1, south: 0, north: 1 };
+  const polys = [{ kind: 'river', rings: [ring], bounds }, { kind: 'pond', rings: [ring], bounds }];
+  setWaterLevels(polys, { at: () => 2 }, bounds, 0);
+  assert.deepEqual(polys.map((p) => p.level), [0, 1.7]);
+});
+
+test('reads ZIP64 offsets from an archive index', () => {
+  const dir = Buffer.alloc(46 + 5 + 12);
+  dir.writeUInt32LE(0x02014b50, 0);
+  dir.writeUInt32LE(7, 20);
+  dir.writeUInt32LE(7, 24);
+  dir.writeUInt16LE(5, 28);
+  dir.writeUInt16LE(12, 30);
+  dir.writeUInt32LE(0xffffffff, 42);
+  dir.write('a.tif', 46);
+  dir.writeUInt16LE(1, 51);
+  dir.writeUInt16LE(8, 53);
+  dir.writeBigUInt64LE(6536458566n, 55);
+  assert.deepEqual(parseDirectory(dir).map((e) => [e.name, e.size, e.offset]), [['a.tif', 7, 6536458566]]);
 });

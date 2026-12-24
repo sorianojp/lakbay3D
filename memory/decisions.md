@@ -50,3 +50,6 @@
 
 ## 2026-12-24 — A Place Name Marks Only the Building It Stands In
 - **Why:** With every house mapped, the old 18 to 48 m search radius would have turned whole blocks into schools or churches. This applies to baked buildings only.
+
+## 2026-12-24 — Cut the Map at the Exact Province Line
+- **Why:** The user wants Pangasinan only. The full OSM outline is just 2,153 points, so it is used unsimplified. Municipal waters count as part of the province. Data is clipped per tile in the browser, so it works for live and baked tiles.

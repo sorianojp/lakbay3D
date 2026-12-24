@@ -15,6 +15,7 @@ const MAX_EDGE_M = 12;
 /** Edges this close to the tile border (in tiles, about 0.7 m) were made by clipping and are not real banks */
 const BORDER_EPS = 3e-4;
 const MASK_SIZE = 1024;
+const CUT_DEPTH_M = 400;
 
 const levelOf = (poly: ParsedPolygon) => Number(poly.props['level']);
 
@@ -119,8 +120,33 @@ export function buildBankWalls(
   return toGeometry(positions, normals, uvs);
 }
 
-/** Texture that cuts water areas out of the terrain. Banks keep a thin rim so land always reaches the wall. */
-export function buildLandMask(water: ParsedPolygon[], banks: BankEdge[], tileFrac: TileFrac): THREE.CanvasTexture {
+/** Side face of the cut map: hangs from the ground along the province line, deep enough to pass below the horizon plane */
+export function buildCutFace(edges: Array<{ a: Point; b: Point }>, getY: (x: number, z: number) => number): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  for (const { a, b } of edges) {
+    const ya = getY(a.x, a.z) + 0.1;
+    const yb = getY(b.x, b.z) + 0.1;
+    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    positions.push(a.x, ya - CUT_DEPTH_M, a.z, b.x, yb - CUT_DEPTH_M, b.z, b.x, yb, b.z);
+    positions.push(a.x, ya - CUT_DEPTH_M, a.z, b.x, yb, b.z, a.x, ya, a.z);
+    for (let i = 0; i < 6; i++) normals.push(-(b.z - a.z) / len, 0, (b.x - a.x) / len);
+    uvs.push(0, 0, len, 0, len, CUT_DEPTH_M, 0, 0, len, CUT_DEPTH_M, 0, CUT_DEPTH_M);
+  }
+  return toGeometry(positions, normals, uvs);
+}
+
+/**
+ * Texture that cuts water areas, and anything outside the province, out of the terrain.
+ * Banks keep a thin rim so land always reaches the wall.
+ */
+export function buildLandMask(
+  water: ParsedPolygon[],
+  banks: BankEdge[],
+  tileFrac: TileFrac,
+  provinceLand?: Point[][][]
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = MASK_SIZE;
   canvas.height = MASK_SIZE;
@@ -131,7 +157,16 @@ export function buildLandMask(water: ParsedPolygon[], banks: BankEdge[], tileFra
     else ctx.lineTo(u * MASK_SIZE, v * MASK_SIZE);
   };
   ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, MASK_SIZE, MASK_SIZE);
+  if (provinceLand) {
+    ctx.beginPath();
+    for (const ring of provinceLand.flat()) {
+      ring.forEach((p, i) => move(p, i === 0));
+      ctx.closePath();
+    }
+    ctx.fill('evenodd');
+  } else {
+    ctx.fillRect(0, 0, MASK_SIZE, MASK_SIZE);
+  }
   ctx.fillStyle = '#000';
   for (const poly of water) {
     ctx.beginPath();

@@ -9,12 +9,14 @@
     "build": "tsc && vite build",
     "preview": "vite preview --port 4173",
     "city:fetch": "node pipeline/fetch.mjs pangasinan/dagupan",
+    "province:fetch": "node pipeline/boundary.mjs",
     "city:bake": "node pipeline/bake.mjs pangasinan/dagupan",
     "test": "node --test pipeline/lib/lib.test.mjs"
   },
   "dependencies": {
     "@mapbox/vector-tile": "^2.0.3",
     "pbf": "^4.0.1",
+    "polygon-clipping": "^0.15.7",
     "three": "^0.174.0",
     "ws": "^8.23.4"
   },
@@ -26,7 +28,6 @@
     "geotiff": "^3.0.5",
     "hyparquet": "^1.35.3",
     "hyparquet-compressors": "^1.1.5",
-    "polygon-clipping": "^0.15.7",
     "typescript": "^5.7.3",
     "vite": "^6.2.0"
   }

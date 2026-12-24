@@ -2,6 +2,7 @@ import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import { EXPLORER_CONFIG } from '../config';
 import { LocalProjection } from '../geo/projection';
+import { clipTileToProvince, provinceCoverage } from '../regions/pangasinan/clip';
 import { BAKED_CITIES } from '../regions/pangasinan/registry';
 import { BakedCityTiles, applyBakedTile } from './BakedCityTiles';
 
@@ -66,6 +67,8 @@ export interface ParsedTileData {
   landuseZones: ParsedLanduseZone[];
   pois: ParsedPOI[];
   places: ParsedPlaceLabel[];
+  /** Set only on tiles the province line crosses: the polygons that lie inside it */
+  provinceLand?: Array<Array<Array<{ x: number; z: number }>>>;
 }
 
 const OPENFREEMAP_TILEJSON = EXPLORER_CONFIG.endpoints.openFreeMapTileJson;
@@ -125,6 +128,7 @@ export class TileFetcher {
     projection: LocalProjection
   ): Promise<ParsedTileData | null> {
     const key = `${z}/${x}/${y}`;
+    if (provinceCoverage(z, x, y) === 'outside') return null;
     const bakedPromise = this.baked.get(key);
     await this.ensureInitialized();
 
@@ -151,6 +155,7 @@ export class TileFetcher {
     if (!hasLive && !baked) return null;
     const data = hasLive ? this.parseMvt(buf!, z, x, y, projection) : emptyTile(z, x, y);
     if (baked) applyBakedTile(data, baked, projection);
+    clipTileToProvince(data, projection);
     return data;
   }
 

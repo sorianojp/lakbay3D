@@ -34,6 +34,7 @@ export class WorldManager {
   private lastCenterKey = '';
   private generationId = 0;
   private rebasing = false;
+  private pendingResets = 0;
 
   public readonly discoveredNames = new Set<string>();
   public readonly discoveredList: Array<{ name: string; category: string }> = [];
@@ -104,7 +105,21 @@ export class WorldManager {
     return this.terrain.getSlopeAt(x, z, heading, this.projection);
   }
 
+  /** True while the origin has moved but the player's position has not caught up, so the two must not be compared */
+  public get isRelocating(): boolean {
+    return this.rebasing || this.pendingResets > 0;
+  }
+
   public async resetToLocation(lat: number, lng: number): Promise<void> {
+    this.pendingResets++;
+    try {
+      await this.loadAroundNewOrigin(lat, lng);
+    } finally {
+      this.pendingResets--;
+    }
+  }
+
+  private async loadAroundNewOrigin(lat: number, lng: number): Promise<void> {
     this.generationId++;
     this.clearAllTiles();
     this.projection.setOrigin(lat, lng);

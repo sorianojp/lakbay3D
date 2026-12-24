@@ -4,7 +4,9 @@ import { EXPLORER_CONFIG } from '../config';
 import { LocalProjection } from '../geo/projection';
 import { BuildingKind, classifyBuilding } from './BuildingClassifier';
 import { ProjectedOverpassData } from './OverpassEnricher';
-import { buildBankWalls, buildLandMask, buildWaterSurface, findBankEdges } from './LevelWater';
+import { buildBankWalls, buildCutFace, buildLandMask, buildWaterSurface, findBankEdges } from './LevelWater';
+import { pointInPolygon } from '../geo/polygon';
+import { provinceEdges } from '../regions/pangasinan/clip';
 import { FacadeMaterialSet } from './ProceduralTextures';
 import { RawGraphRoad, SolvedRoadGraph, buildSolvedRoadGraph, samplePointAtDist } from './RoadGraph';
 import { TerrainElevation } from './TerrainElevation';
@@ -130,6 +132,7 @@ const terrainMaterial = new THREE.MeshStandardMaterial({
   polygonOffsetUnits: 4,
 });
 
+const cutFaceMaterial = new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 1, side: THREE.DoubleSide });
 const bankMaterial = new THREE.MeshStandardMaterial({ color: 0x8b8574, roughness: 0.95, side: THREE.DoubleSide });
 
 const dashMaterial = new THREE.MeshBasicMaterial({
@@ -1350,8 +1353,8 @@ export function buildTileMesh(
   if (terrainGeo) {
     const tileTerrainMat = materials.ground.clone();
     tileTerrainMat.vertexColors = true;
-    if (levelWater.length > 0) {
-      const landMask = buildLandMask(levelWater, banks, tileFrac);
+    if (levelWater.length > 0 || data.provinceLand) {
+      const landMask = buildLandMask(levelWater, banks, tileFrac, data.provinceLand);
       tileTerrainMat.alphaMap = landMask;
       tileTerrainMat.alphaTest = 0.5;
       materialsToDispose.push(landMask as unknown as THREE.Material);
@@ -1377,6 +1380,12 @@ export function buildTileMesh(
         isDisposed = true;
       },
     } as unknown as THREE.Material);
+  }
+
+  if (data.provinceLand) {
+    const cutGeo = buildCutFace(provinceEdges(data.z, data.x, data.y, projection), getY);
+    group.add(new THREE.Mesh(cutGeo, cutFaceMaterial));
+    geometriesToDispose.push(cutGeo);
   }
 
   // 2. Parks (subtle translucent blend so real satellite park paths/lawns shine through!)
@@ -1801,7 +1810,8 @@ export function buildTileMesh(
         tr.x < tileBounds.minX ||
         tr.x > tileBounds.maxX ||
         tr.z < tileBounds.minZ ||
-        tr.z > tileBounds.maxZ
+        tr.z > tileBounds.maxZ ||
+        (data.provinceLand && !data.provinceLand.some((rings) => pointInPolygon(tr.x, tr.z, rings)))
       ) {
         continue;
       }

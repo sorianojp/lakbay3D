@@ -1,7 +1,7 @@
 # Lakbay 3D — Project Memory
 
 ## Overview
-**Lakbay 3D** is a browser-based, strict **1:1 real-world metric (`1 scene unit = 1 meter`) 3D OpenStreetMap explorer** built with **Three.js, TypeScript, and Vite**. It starts in **Pangasinan, Philippines** (`Dagupan City`, `16.0433° N, 120.3333° E`) and is scoped to Pangasinan only: search and teleport reject anything outside the province.
+**Lakbay 3D** is a browser-based, strict **1:1 real-world metric (`1 scene unit = 1 meter`) 3D OpenStreetMap explorer** built with **Three.js, TypeScript, and Vite**. It starts in **Pangasinan, Philippines** (`Dagupan City`, `16.0433° N, 120.3333° E`) and is scoped to Pangasinan only: the map is cut at the province line, and search, teleport and movement stop there.
 
 - **Repository:** https://github.com/sorianojp/lakbay3D
 - **Dev command:** `npm install && npm run dev` (serves `http://localhost:5173/` + built-in `/ws` multiplayer relay)
@@ -18,7 +18,8 @@
   - `src/config.ts` — Central checklist of starting coordinates, 1:1 scale constants (`eyeHeightM = 1.7`, `floorHeightM = 3.2`, `laneWidthM = 3.5`, `footwayWidthM = 2.0`, `rebaseDistanceM = 3500`), free tile/API URLs, and optional API keys.
   - `src/geo/projection.ts` — Exact **WGS84 (`EPSG:4326`) ellipsoidal ECEF ↔ ENU local tangent plane** (`+X = East`, `+Y = Up`, `+Z = South`) + `parseCoordinateQuery()`.
   - `src/geo/presets.ts` — Pangasinan town presets. Only `available: true` towns (currently Dagupan) appear in the UI.
-  - `src/regions/pangasinan/boundary.ts` — Simplified OSM province boundary, `isInPangasinan()` and `PANGASINAN_BOUNDS`.
+  - `src/regions/pangasinan/boundary.ts` — Exact OSM province outline (`boundary.json`, refreshed with `npm run province:fetch`), `isInPangasinan()`, `pullIntoPangasinan()` and `PANGASINAN_BOUNDS`.
+  - `src/regions/pangasinan/clip.ts` — Skips tiles outside the province and cuts border tiles along the outline.
 - **Data Streaming & Elevation**
   - `src/world/TerrainElevation.ts` — AWS Terrarium Terrain-RGB DEM (`z=12`, bilinear + Gaussian smoothed) and progressive `z=14 → z=16` Esri World Imagery aerial textures.
   - `src/world/TileFetcher.ts` — OpenFreeMap MVT vector tile loader (`z=14`) with MVT winding-order MultiPolygon splitting and `hide_3d` filtering.

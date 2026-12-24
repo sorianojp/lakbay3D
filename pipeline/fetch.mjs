@@ -5,6 +5,7 @@
 import fs from 'node:fs/promises';
 import { padBounds, tileBounds } from './lib/geo.mjs';
 import { addHeights, fetchFootprints } from './lib/buildings.mjs';
+import { overpass } from './lib/overpass.mjs';
 import { listEntries, readEntry } from './lib/remote-zip.mjs';
 
 /** DeltaDTM v1.1 (Pronk et al.), CC BY 4.0, doi:10.4121/21997565.v4. Heights are meters above EGM2008. */
@@ -25,25 +26,6 @@ const queries = {
   roads: `way["highway"](${bbox});out body geom;`,
   water: `(nwr["natural"="water"](${bbox});way["waterway"](${bbox});nwr["landuse"~"^(aquaculture|basin|reservoir)$"](${bbox});way["man_made"="bridge"](${bbox}););out body geom;`,
 };
-
-async function download(name, ql) {
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'User-Agent': 'city-data-pipeline/1.0' },
-      body: new URLSearchParams({ data: `[out:json][timeout:50];${ql}` }),
-      signal: AbortSignal.timeout(55_000),
-    });
-    if (res.ok) {
-      const json = await res.json();
-      // Overpass reports timeouts inside a successful response, which would leave a partial snapshot
-      if (json.remark) throw new Error(`${name}: ${json.remark}`);
-      return json;
-    }
-    if (attempt === 3 || ![429, 504].includes(res.status)) throw new Error(`${name}: HTTP ${res.status}`);
-    await new Promise((r) => setTimeout(r, attempt * 5000));
-  }
-}
 
 /** This DEM release never changes, so tiles already on disk are kept */
 async function downloadDem(wanted) {
@@ -78,7 +60,7 @@ if (unknown.length > 0) throw new Error(`unknown part: ${unknown.join(', ')}`);
 const wants = (part) => parts.length === 0 || parts.includes(part);
 const names = Object.keys(queries).filter(wants);
 const [results] = await Promise.all([
-  Promise.all(names.map((n) => download(n, queries[n]))),
+  Promise.all(names.map((n) => overpass(n, queries[n]))),
   wants('elevation') && downloadDem(elevation.demTiles),
   wants('buildings') && downloadBuildings(),
 ]);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pullIntoPangasinan } from '../regions/pangasinan/boundary';
 import { EXPLORER_CONFIG } from '../config';
 import { WorldManager } from '../world/WorldManager';
 import { SoundFX } from '../audio/SoundFX';
@@ -85,6 +86,7 @@ export class PlayerController {
 
   public onModeChange?: () => void;
   public onHorn?: () => void;
+  public onProvinceEdge?: () => void;
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly sfx: SoundFX) {
     this.loadPreferences();
@@ -466,6 +468,7 @@ export class PlayerController {
       this.updateDrone(clampedDt, world);
       this.vehicleSpeed *= Math.max(0, 1 - clampedDt * 5);
     }
+    this.stayInProvince(world);
 
     const cur = this.getPosition();
     const stepDist = Math.hypot(cur.x - prevX, cur.z - prevZ);
@@ -487,6 +490,18 @@ export class PlayerController {
 
     this.syncMeshes();
     this.updateCamera(clampedDt, camera, world);
+  }
+
+  /** The map ends at the province line, so nobody can walk, drive or fly past it */
+  private stayInProvince(world: WorldManager): void {
+    if (world.isRelocating) return;
+    const pos = this.mode === 'drive' ? this.vehiclePos : this.mode === 'walk' ? this.walkerPos : this.dronePos;
+    const inside = pullIntoPangasinan(pos.x, pos.z, world.projection);
+    if (!inside) return;
+    pos.x = inside.x;
+    pos.z = inside.z;
+    this.vehicleSpeed *= 0.15;
+    this.onProvinceEdge?.();
   }
 
   private spawnSmokePuff(x: number, y: number, z: number, warmBoost = false): void {

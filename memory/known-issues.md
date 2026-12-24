@@ -8,7 +8,7 @@
 - **Buildings in water:** 163 footprints stand in mapped rivers or ponds. Some may be real stilt or fishpond houses, so they are kept.
 - **Walking on rivers:** the ground height over water is the bank height, so walkers cross rivers just above the surface.
 - **Missing fishponds:** ponds visible in the imagery north of Pantal Road are not mapped as water in OSM.
-- **Travel is not fenced:** search, teleport and joining players are limited to Pangasinan, but driving, walking or flying across the border still streams neighboring provinces.
+- **Bridges on the border:** a road bridge that crosses into another province ends at the line, mid-span.
 - **Bridge height across tile borders (live tiles only; fixed in baked Dagupan):** deck height is decided per tile, so a long bridge or flyover can change height at a `z=14` border when only one tile sees its landing or the road beneath it (e.g. the 342 m Dagupan bridge near local `-470,-278`: 1.4 m vs 8.5 m). Fixing it needs road data from neighboring tiles.
 - **Steep flyovers:** a flyover that crosses a road close to its landing climbs very steeply (some over 100% grade), because OSM leaves the approach embankment on the ground road.
 - **Dense junction clusters:** junctions a few meters apart (e.g. Baguio near local `333,-511`) can still show small gaps, overlapping asphalt and thin curb lines.
@@ -17,6 +17,7 @@
 - **Vite bundle size warning:** `dist/assets/index-*.js` is ~730 KB (~203 KB gzip) because Three.js is bundled in a single chunk; adding `manualChunks` in `vite.config.ts` can split `three` into a separate vendor chunk.
 
 ## Resolved
+- **2026-12-24:** The map is cut to Pangasinan, and nobody can walk, drive or fly past the border.
 - **2026-12-24:** Pitched roofs were wound upside down, so houses looked roofless from above.
 - **2026-12-24:** Dagupan terrain noise and land poking through water, replaced with DeltaDTM and flat water levels. Aerial photos were also stretched by up to 12 m at tile edges.
 - **2026-12-24:** First-time visitors no longer start at midnight (a missing saved hour was read as 0).

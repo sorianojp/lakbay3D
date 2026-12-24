@@ -1,3 +1,4 @@
+import { orientRings } from '../geo/polygon';
 import { LocalProjection } from '../geo/projection';
 import { ParsedTileData } from './TileFetcher';
 
@@ -120,19 +121,8 @@ export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projectio
     return out;
   };
 
-  // Live tiles run outer rings clockwise on screen and holes the other way, and the mesh code relies on that
-  const orient = (rings: Array<Array<{ x: number; z: number }>>) =>
-    rings.map((ring, i) => {
-      let area = 0;
-      ring.forEach((p, k) => {
-        const q = ring[(k + 1) % ring.length];
-        area += p.x * q.z - q.x * p.z;
-      });
-      return area > 0 === (i === 0) ? ring : [...ring].reverse();
-    });
-
   data.buildings = baked.buildings.map((b) => ({
-    rings: orient(b.r.map((steps) => {
+    rings: orientRings(b.r.map((steps) => {
       const flat = [...steps];
       for (let i = 2; i < flat.length; i++) flat[i] += flat[i - 2];
       return toLocal(flat);
@@ -160,7 +150,7 @@ export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projectio
   }
   data.water = [
     ...data.water.filter((w) => w.props['class'] === 'ocean'),
-    ...baked.water.map((w) => ({ rings: orient(w.rings.map(toLocal)), props: { class: w.kind, name: w.name, level: w.level } })),
+    ...baked.water.map((w) => ({ rings: orientRings(w.rings.map(toLocal)), props: { class: w.kind, name: w.name, level: w.level } })),
   ];
   data.waterways = baked.waterways.map((w) => ({ points: toLocal(w.points), props: { class: w.kind, name: w.name } }));
 }

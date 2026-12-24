@@ -198,6 +198,12 @@ async function bootstrap(): Promise<void> {
   // Wire callbacks
   player.onModeChange = () => hud.syncPlayerState();
   player.onHorn = () => multiplayer.sendHorn();
+  let lastEdgeToast = -Infinity;
+  player.onProvinceEdge = () => {
+    if (performance.now() - lastEdgeToast < 10_000) return;
+    lastEdgeToast = performance.now();
+    hud.showToast('EDGE OF PANGASINAN', 'The map ends here', 'Only Pangasinan can be explored for now.');
+  };
   hud.onCycleTime = () => cycleSolarQuickStop();
   hud.onSetSolarHour = (h) => applySolarAtmosphere(h);
   hud.onToggleAudio = () => sfx.setEnabled(!sfx.enabled);

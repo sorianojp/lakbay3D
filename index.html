@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lakbay 3D — Philippines &amp; World Explorer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" tabindex="-1"></canvas>
+
+      <!-- Top-Left: Location, Search & Teleport -->
+      <div id="hud-top-left" class="hud-panel">
+        <div class="brand-row">
+          <div class="brand-badge">
+            <span class="brand-dot"></span>
+            <span class="brand-title">LAKBAY 3D</span>
+          </div>
+          <div class="brand-actions">
+            <span id="stream-status" class="status-pill">Loading map...</span>
+            <button id="btn-mobile-panel" class="mobile-toggle-btn" type="button" title="Search & Places">
+              Places ▾
+            </button>
+          </div>
+        </div>
+
+        <div class="location-info">
+          <div id="current-place" class="place-name">Dagupan City, Pangasinan</div>
+          <div id="current-street" class="street-name">1:1 ENU OpenStreetMap Explorer</div>
+          <div id="current-coords" class="coords-text">16.0433° N, 120.3333° E</div>
+        </div>
+
+        <div id="location-drawer" class="location-drawer">
+          <form id="search-form" class="search-box" autocomplete="off">
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Search place or lat, lng (e.g. 16.0315, 120.2317)..."
+            />
+            <button type="submit" id="search-btn" title="Teleport to location">Go</button>
+          </form>
+          <div id="search-results" class="search-results hidden"></div>
+
+          <div class="preset-row" id="preset-buttons"></div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Minimap & Atmosphere / Discovery -->
+      <div id="hud-top-right">
+        <div class="minimap-shell hud-panel">
+          <canvas id="minimap-canvas" width="200" height="200"></canvas>
+          <div class="minimap-compass">N</div>
+          <div id="minimap-zoom-label" class="minimap-meta">1:1 ENU · OSM</div>
+        </div>
+
+        <div class="quick-controls hud-panel">
+          <button id="btn-time" class="chip-btn" title="Cycle Solar Time (T)">☀ 15:30</button>
+          <button id="btn-camera" class="chip-btn" title="Switch Camera View (C)">🎥 Chase</button>
+          <div class="solar-control full-span" title="Astronomical Solar Time of Day (real lat/lng sun angle)">
+            <div class="solar-meta">
+              <span id="solar-readout">Sun 38° W</span>
+              <span id="solar-time-val">15:30</span>
+            </div>
+            <input
+              id="solar-slider"
+              type="range"
+              min="0"
+              max="23.75"
+              step="0.25"
+              value="15.5"
+              aria-label="Local solar time of day"
+            />
+          </div>
+          <button id="btn-explorers" class="chip-btn online-chip" title="Live Explorers Online">
+            <span class="live-dot"></span> <span id="online-count">1</span> Online
+          </button>
+          <button id="btn-discoveries" class="chip-btn" title="Discovered Places">
+            📍 <span id="discovery-count">0</span> Found
+          </button>
+          <button id="btn-audio" class="chip-btn" title="Toggle Sound (M)">🔊 Audio</button>
+          <button id="btn-pause" class="chip-btn" title="Pause / Resume (P)">⏸ Pause</button>
+        </div>
+      </div>
+
+      <!-- Discovery / Player Join Toast -->
+      <div id="discovery-toast" class="discovery-toast hidden">
+        <div id="toast-kicker" class="toast-kicker">PLACE DISCOVERED</div>
+        <div id="toast-title" class="toast-title">Manila Cathedral</div>
+        <div id="toast-sub" class="toast-sub">Historic Landmark</div>
+      </div>
+
+      <!-- Live Explorers Drawer -->
+      <div id="explorers-drawer" class="hud-panel discovery-drawer hidden">
+        <div class="drawer-header">
+          <span>Live Explorers</span>
+          <button id="explorers-close" class="icon-btn">✕</button>
+        </div>
+        <form id="player-name-form" class="name-row" autocomplete="off">
+          <label for="player-name-input">You:</label>
+          <input id="player-name-input" type="text" maxlength="22" placeholder="Your explorer name" />
+        </form>
+        <div id="explorers-list" class="discovery-list">
+          <div class="empty-msg">Open another tab or share your local URL to explore together live!</div>
+        </div>
+      </div>
+
+      <!-- Discoveries Modal Drawer -->
+      <div id="discovery-drawer" class="hud-panel discovery-drawer hidden">
+        <div class="drawer-header">
+          <span>Discovered Places</span>
+          <button id="drawer-close" class="icon-btn">✕</button>
+        </div>
+        <div id="discovery-list" class="discovery-list">
+          <div class="empty-msg">Drive or walk near glowing pins to discover real landmarks!</div>
+        </div>
+      </div>
+
+      <!-- Bottom-Center: Controls Help -->
+      <div id="hud-bottom-center" class="hud-panel controls-bar">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+        <span><kbd>Q</kbd><kbd>E</kbd> Drone Alt</span>
+        <span><kbd>Shift</kbd> Fast</span>
+        <span><kbd>F</kbd> Drive / 1.7m Walk / Drone</span>
+        <span><kbd>V</kbd> Vehicle</span>
+        <span><kbd>C</kbd> Camera</span>
+        <span><kbd>T</kbd> Sun</span>
+        <span><kbd>P</kbd> Pause</span>
+      </div>
+
+      <!-- Mobile / Tablet On-Screen Touch Controls -->
+      <div id="touch-controls" class="touch-controls" aria-label="Touch driving controls">
+        <div class="touch-steer-pad">
+          <button type="button" class="touch-btn steer-btn" data-vkey="KeyA" aria-label="Steer Left">◀</button>
+          <button type="button" class="touch-btn steer-btn" data-vkey="KeyD" aria-label="Steer Right">▶</button>
+        </div>
+        <div class="touch-action-pad">
+          <div class="touch-action-row">
+            <button type="button" class="touch-btn aux-btn" id="touch-horn" aria-label="Horn">📣</button>
+            <button type="button" class="touch-btn aux-btn" data-vkey="Space" aria-label="Drift or Jump">JUMP</button>
+            <button type="button" class="touch-btn aux-btn boost-btn" data-vkey="ShiftLeft" aria-label="Boost">⚡</button>
+          </div>
+          <div class="touch-action-row">
+            <button type="button" class="touch-btn pedal-btn rev-btn" data-vkey="KeyS" aria-label="Brake or Reverse">REV</button>
+            <button type="button" class="touch-btn pedal-btn gas-btn" data-vkey="KeyW" aria-label="Accelerate">GAS</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pause-overlay" class="pause-overlay hidden" role="dialog" aria-modal="true" aria-label="Game Paused">
+        <div class="hud-panel pause-card">
+          <div class="pause-kicker">LAKBAY 3D</div>
+          <h2>Paused</h2>
+          <p>Press <kbd>P</kbd> or <kbd>Esc</kbd> to jump back on the road.</p>
+          <button type="button" id="btn-resume" class="resume-btn">▶ Resume Exploring</button>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Speedometer & Vehicle / Mode Switcher -->
+      <div id="hud-bottom-right" class="hud-panel speed-panel">
+        <div class="speed-display">
+          <span id="speed-value" class="speed-num">0</span>
+          <span id="speed-unit" class="speed-unit">km/h</span>
+        </div>
+        <div class="mode-controls">
+          <div class="mode-tabs" role="group" aria-label="Exploration mode">
+            <button id="btn-mode-drive" class="mode-tab active" type="button" title="Drive Mode">🚐 Drive</button>
+            <button id="btn-mode-walk" class="mode-tab" type="button" title="1.7m First-Person Street Explore">🚶 1.7m</button>
+            <button id="btn-mode-drone" class="mode-tab" type="button" title="Free Drone Fly-Over Mode">🛸 Drone</button>
+          </div>
+          <button id="btn-mode" class="mode-btn primary" type="button">🚐 Driving: Jeepney</button>
+          <button id="btn-vehicle" class="mode-btn" type="button">Switch Vehicle (V)</button>
+        </div>
+      </div>
+
+      <!-- 3D Projected POI Labels Overlay -->
+      <div id="poi-overlay"></div>
+
+      <!-- Initial Loading Overlay -->
+      <div id="loading-screen">
+        <div class="loader-card">
+          <div class="loader-flag">🇵🇭</div>
+          <h1>LAKBAY 3D</h1>
+          <p id="loading-message">Loading 1:1 ENU OpenStreetMap 3D terrain &amp; buildings for Pangasinan...</p>
+          <div class="loader-bar"><div class="loader-fill"></div></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

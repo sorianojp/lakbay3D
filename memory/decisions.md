@@ -1,0 +1,19 @@
+# Architectural & UX Decisions
+
+## 2026-12-21 — Three.js + OpenFreeMap MVT + Overpass + AWS Terrarium DEM Stack
+- **Why:** Beats MapLibre custom layer (no Mercator distortion, full street-level 1.7m collision/physics control) and CesiumJS (lightweight bundle, zero API keys required, full control over custom unified intersection geometry and instanced street props).
+
+## 2026-12-21 — Strict 1:1 WGS84 ECEF ↔ ENU Local Tangent Plane (`+X = East, +Y = Up, +Z = South`)
+- **Why:** Eliminates Web Mercator latitude scale error so `1.70 m` eye height, `3.5 m` lane widths, `3.2 m` floors, and vehicle sizes match real-world dimensions accurately anywhere on Earth. Automatic floating-origin rebasing beyond `3,500 m` eliminates 32-bit WebGL coordinate jitter.
+
+## 2026-12-21 — Topological RoadGraph for Ground Roads + Separate Elevated Skyway/Bridge Pipeline
+- **Why:** Raw overlapping OSM polylines caused Z-fighting, crossing ledges, and jagged Y-splits. Splitting ground roads into canonical nodes/trimmed edges with unified intersection polygons, 6-step Bezier curb fillets, and dual building+road sidewalk clamping keeps junctions clean while preserving multi-level elevated Skyways (`layer >= 1`).
+
+## 2026-12-21 — Non-Blocking Overpass Tag Enrichment
+- **Why:** OpenFreeMap MVT tiles load in ~100 ms globally but omit `lanes`, `width`, `building:levels`, `roof:shape`, and `natural=tree`. Overpass enrichment runs asynchronously with a 4.5 s timeout and cache so initial load is never blocked if Overpass rate-limits or is offline.
+
+## 2026-12-21 — Real-Time Astronomical Solar Lighting
+- **Why:** Hardcoded time-of-day presets didn't match real sun direction or shadow length for the active latitude/longitude. `SolarPosition.ts` computes true azimuth, elevation, sky gradients, and fog continuously from `(lat, lng, localHour, dayOfYear)`.
+
+## 2026-12-24 — In-Repo Portable Memory (`./memory/` + `AGENTS.md`)
+- **Why:** Keeps project memory and agent instructions inside the Git repository so cloning `sorianojp/lakbay3D` on any other machine brings full context along automatically.

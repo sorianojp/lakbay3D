@@ -1,0 +1,33 @@
+# Lakbay 3D — Project Memory
+
+## Overview
+**Lakbay 3D** is a browser-based, strict **1:1 real-world metric (`1 scene unit = 1 meter`) 3D OpenStreetMap explorer** built with **Three.js, TypeScript, and Vite**. It starts in **Pangasinan, Philippines** (`Dagupan City`, `16.0433° N, 120.3333° E`) and supports instant teleportation anywhere on Earth via place names or direct `lat, lng` coordinates.
+
+- **Repository:** https://github.com/sorianojp/lakbay3D
+- **Dev command:** `npm install && npm run dev` (serves `http://localhost:5173/` + built-in `/ws` multiplayer relay)
+- **Build / typecheck:** `npm run build` (`tsc && vite build`)
+
+## Architecture Map
+- **Config & Geo**
+  - `src/config.ts` — Central checklist of starting coordinates, 1:1 scale constants (`eyeHeightM = 1.7`, `floorHeightM = 3.2`, `laneWidthM = 3.5`, `footwayWidthM = 2.0`, `rebaseDistanceM = 3500`), free tile/API URLs, and optional API keys.
+  - `src/geo/projection.ts` — Exact **WGS84 (`EPSG:4326`) ellipsoidal ECEF ↔ ENU local tangent plane** (`+X = East`, `+Y = Up`, `+Z = South`) + `parseCoordinateQuery()`.
+  - `src/geo/presets.ts` — Pangasinan presets (`Dagupan`, `Lingayen`, `Manaoag`, `Urdaneta`, `Alaminos`) + major PH cities (`Baguio`, `Intramuros`, `Skyway`, `BGC`, `Makati CBD`, `Cebu City`).
+- **Data Streaming & Elevation**
+  - `src/world/TerrainElevation.ts` — AWS Terrarium Terrain-RGB DEM (`z=12`, bilinear + Gaussian smoothed) and progressive `z=14 → z=16` Esri World Imagery aerial textures.
+  - `src/world/TileFetcher.ts` — OpenFreeMap MVT vector tile loader (`z=14`) with MVT winding-order MultiPolygon splitting and `hide_3d` filtering.
+  - `src/world/OverpassEnricher.ts` — Non-blocking, cached live Overpass API tag enricher (`height`, `min_height`, `building:levels`, `roof:shape`, `width`, `lanes`, `bridge`/`layer`/`tunnel`, `natural=tree`).
+  - `src/world/WorldManager.ts` — `3×3` tile streaming, GPU resource disposal, Overpass enrichment refresh, building/road collision queries, and automatic floating-origin rebasing (`> 3,500 m`).
+- **3D Geometry & Lighting**
+  - `src/world/RoadGraph.ts` — Planar crossing & T-junction splitting, canonical `RoadNode`s, acute Y-fork gore clearance, degree-2 bend/width-taper transitions, 6-step Bezier curb fillets, and inscribed junction radius calculation.
+  - `src/world/TileBuilder.ts` — Merged-geometry buildings (flat/ridged-hip/gabled/pyramidal roofs, cornices, rooftop tanks/beacons), unified road-graph meshes, multi-level Skyways/bridges with hammerhead piers, instanced trees/streetlights/bollards/signs/cat's-eyes.
+  - `src/world/BuildingClassifier.ts` — Prioritizes OSM `height` → `building:levels * 3.2 m` → MVT `render_height` → realistic PH architectural profiles.
+  - `src/world/SolarPosition.ts` & `src/world/SkySystem.ts` — NOAA-derived astronomical solar azimuth/elevation lighting & atmospheric sky dome.
+- **Player, Multiplayer & UI**
+  - `src/player/PlayerController.ts` — 3 modes: `drive` (Jeepney/Sedan/Scooter on main roads & Skyways), `walk` (`1.70 m` first-person street explore with mouse look & building collision), and `drone` (free 3D fly-over with `Q`/`E` altitude).
+  - `src/multiplayer/MultiplayerManager.ts` & `vite.config.ts` — Live `/ws` WebSocket relay (with `BroadcastChannel` fallback) showing real connected explorers.
+  - `src/ui/HUD.ts`, `src/ui/Minimap.ts`, `src/audio/SoundFX.ts` — Direct coordinate + Nominatim search, solar time slider, responsive mobile/tablet layout + touch controls, pause/resume, `localStorage` persistence.
+
+## Current State
+- Self-contained portable project with in-repo `memory/` and `AGENTS.md` / `CLAUDE.md` (see `memory/logs/2026-12-24-initial-setup.md`).
+- Production build (`tsc && vite build`) passes cleanly with 0 errors.
+- Latest road-graph fixes (acute Y-fork gore sidewalk clamping, degree-2 bend/taper transitions, stop-line-trimmed lane markings, inscribed Yellow Box Junctions) are committed and ready for visual check across Pangasinan.

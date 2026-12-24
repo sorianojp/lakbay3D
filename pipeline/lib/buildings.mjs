@@ -55,6 +55,82 @@ export async function fetchFootprints(b) {
   return { release: latest, buildings };
 }
 
+const SHIFT_REACH = 5; // pixels searched each way
+const SHIFT_BLOCK_M = 2000;
+const SHIFT_MIN_BUILDINGS = 150;
+
+const boxOf = (ring) => {
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of ring) {
+    box[0] = Math.min(box[0], x);
+    box[1] = Math.min(box[1], y);
+    box[2] = Math.max(box[2], x);
+    box[3] = Math.max(box[3], y);
+  }
+  return box;
+};
+
+/**
+ * How far the height grid sits from the outlines, as [east, north] in meters: the move that puts the most
+ * detected building under the outlines. Undefined when no clear best fit lies within reach.
+ */
+export function findShift(rings, { west, north, size, width, height, presence }) {
+  const n = 2 * SHIFT_REACH + 1;
+  const score = new Float64Array(n * n);
+  for (const ring of rings) {
+    const [x0, y0, x1, y1] = boxOf(ring);
+    const c0 = Math.floor((x0 - west) / size);
+    const c1 = Math.floor((x1 - west) / size);
+    const r0 = Math.floor((north - y1) / size);
+    const r1 = Math.floor((north - y0) / size);
+    if (c0 < SHIFT_REACH || r0 < SHIFT_REACH || c1 >= width - SHIFT_REACH || r1 >= height - SHIFT_REACH) continue;
+    const inside = [];
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        if (pointInRing([west + (c + 0.5) * size, north - (r + 0.5) * size], ring)) inside.push(r * width + c);
+      }
+    }
+    for (let k = 0; k < n * n; k++) {
+      const move = (k % n) - SHIFT_REACH - (Math.floor(k / n) - SHIFT_REACH) * width;
+      let sum = 0;
+      for (const i of inside) sum += presence[i + move];
+      if (inside.length) score[k] += sum / inside.length;
+    }
+  }
+  const best = score.indexOf(Math.max(...score));
+  const col = best % n;
+  const row = Math.floor(best / n);
+  if (score[best] === 0 || col === 0 || row === 0 || col === n - 1 || row === n - 1) return undefined;
+  const peak = (before, after) => (before - after) / (2 * (before - 2 * score[best] + after) || 1);
+  return [
+    (col - SHIFT_REACH + peak(score[best - 1], score[best + 1])) * size,
+    (row - SHIFT_REACH + peak(score[best - n], score[best + n])) * size,
+  ];
+}
+
+/** Measure the shift block by block, then read each building's height from where the grid really shows it */
+export function sampleHeights(buildings, raster) {
+  const blocks = new Map();
+  for (const b of buildings) {
+    const key = b.utm[0].map((v) => Math.floor(v / SHIFT_BLOCK_M)).join();
+    if (!blocks.has(key)) blocks.set(key, []);
+    blocks.get(key).push(b);
+  }
+  const usable = (list) => list.map((b) => b.utm).filter((ring) => {
+    const [x0, y0, x1, y1] = boxOf(ring);
+    return (x1 - x0) * (y1 - y0) >= 60;
+  });
+  const overall = findShift(usable(buildings), raster) ?? [0, 0];
+  const shifts = [];
+  for (const list of blocks.values()) {
+    const rings = usable(list);
+    const [east, north] = (rings.length >= SHIFT_MIN_BUILDINGS && findShift(rings, raster)) || overall;
+    shifts.push({ east, north, buildings: list.length });
+    for (const b of list) b.sampledHeight = heightInside(b.utm.map(([x, y]) => [x + east, y + north]), raster);
+  }
+  return shifts;
+}
+
 /** Height of one footprint: the upper-middle of its pixels, because heights blur toward the ground at the edges */
 export function heightInside(ring, raster) {
   const xs = ring.map((p) => p[0]);
@@ -87,6 +163,7 @@ export async function addHeights(buildings, { utmZone, heightTile, heightYear })
   const samples = [band('building_height'), band('building_presence')];
   for (const b of buildings) b.utm = b.rings[0].map(([lng, lat]) => toUtm(lng, lat, utmZone));
 
+  const shifts = [];
   await Promise.all(manifest.tilesets[0].sources.map(async (src) => {
     const { translateX: west, translateY: north, scaleX } = src.affineTransform;
     const span = src.dimensions.width * scaleX;
@@ -100,20 +177,22 @@ export async function addHeights(buildings, { utmZone, heightTile, heightYear })
     }
     if (!image) throw new Error(`no ${HEIGHT_PIXEL_M} m overview in ${src.uris[0]}`);
     const W = image.getWidth();
+    const PAD = 2 * SHIFT_REACH; // room for the shift
     const clamp = (v) => Math.max(0, Math.min(W, v));
     const cols = inside.flatMap((b) => b.utm.map((p) => (p[0] - west) / HEIGHT_PIXEL_M));
     const rows = inside.flatMap((b) => b.utm.map((p) => (north - p[1]) / HEIGHT_PIXEL_M));
-    const lo = (list) => clamp(Math.floor(list.reduce((a, v) => Math.min(a, v), Infinity)) - 1);
-    const hi = (list) => clamp(Math.ceil(list.reduce((a, v) => Math.max(a, v), -Infinity)) + 1);
+    const lo = (list) => clamp(Math.floor(list.reduce((a, v) => Math.min(a, v), Infinity)) - PAD);
+    const hi = (list) => clamp(Math.ceil(list.reduce((a, v) => Math.max(a, v), -Infinity)) + PAD);
     const window = [lo(cols), lo(rows), hi(cols), hi(rows)];
     const [heights, presence] = await image.readRasters({ window, samples });
     const raster = {
       west: west + window[0] * HEIGHT_PIXEL_M, north: north - window[1] * HEIGHT_PIXEL_M, size: HEIGHT_PIXEL_M,
       width: window[2] - window[0], height: window[3] - window[1], heights, presence,
     };
-    for (const b of inside) b.sampledHeight = heightInside(b.utm, raster);
+    shifts.push(...sampleHeights(inside, raster));
   }));
   for (const b of buildings) delete b.utm;
+  return shifts;
 }
 
 const FLOOR_M = 3.2; // keep in step with EXPLORER_CONFIG.scale.floorHeightM

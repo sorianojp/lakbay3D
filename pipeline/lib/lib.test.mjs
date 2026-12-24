@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkBuildingOverrides, heightInside, pickHeight } from './buildings.mjs';
+import { checkBuildingOverrides, findShift, heightInside, pickHeight, sampleHeights } from './buildings.mjs';
 import { assembleRings, clipPolygon, tileBounds, tileKeyAt } from './geo.mjs';
 import { toUtm } from './utm.mjs';
 import { checkOverrides, normalizeRoads, normalizeWater, outsideWater, roadsForTile, solveBridges } from './normalize.mjs';
@@ -148,4 +148,32 @@ test('confirmed building facts win and mistakes are reported', () => {
   const known = [{ id: 'a' }];
   assert.deepEqual(checkBuildingOverrides({ a: { floors: 3, wallColor: '#d8c9a0', source: 'photo' } }, known), []);
   assert.equal(checkBuildingOverrides({ b: { height: 900, color: 'red' } }, known).length, 4);
+});
+
+test('lines the height grid up with the outlines', () => {
+  const size = 2;
+  const width = 200;
+  const height = 200;
+  const grid = { west: 0, north: 400, size, width, height, heights: new Float32Array(width * height), presence: new Float32Array(width * height) };
+  // 12 m squares at uneven spacing, painted 2 m east and 4 m north of their outlines
+  const rings = [];
+  for (let i = 0; i < 6; i++) {
+    for (let j = 0; j < 6; j++) {
+      const x = 40 + i * 48 + (j % 3) * 4;
+      const y = 40 + j * 48 + (i % 3) * 4;
+      rings.push([[x, y], [x + 12, y], [x + 12, y + 12], [x, y + 12]]);
+      for (let c = (x + 2) / size; c < (x + 14) / size; c++) {
+        for (let r = (400 - y - 16) / size; r < (400 - y - 4) / size; r++) {
+          grid.presence[r * width + c] = 1;
+          grid.heights[r * width + c] = 9;
+        }
+      }
+    }
+  }
+  const [east, north] = findShift(rings, grid);
+  assert.ok(Math.abs(east - 2) < 0.1 && Math.abs(north - 4) < 0.1, `${east}, ${north}`);
+  const buildings = rings.map((utm) => ({ utm }));
+  sampleHeights(buildings, grid);
+  assert.ok(buildings.every((b) => b.sampledHeight === 9));
+  assert.equal(findShift(rings, { ...grid, presence: new Float32Array(width * height) }), undefined);
 });

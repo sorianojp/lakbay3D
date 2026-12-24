@@ -47,10 +47,12 @@ async function downloadDem(wanted) {
 async function downloadBuildings() {
   const region = { west: nw.west, north: nw.north, east: se.east, south: se.south };
   const { release, buildings } = await fetchFootprints(region);
-  await addHeights(buildings, buildingConfig);
+  const shifts = await addHeights(buildings, buildingConfig);
   await fs.writeFile(new URL('raw/buildings.json', dir), JSON.stringify({ release, buildings }));
   const withHeight = buildings.filter((x) => x.sampledHeight !== undefined).length;
   console.log(`buildings: ${buildings.length} from Overture ${release}, ${withHeight} with a sampled height`);
+  const range = (k) => [Math.min, Math.max].map((f) => f(...shifts.map((s) => s[k])).toFixed(1)).join(' to ');
+  console.log(`height grid moved by ${range('east')} m east and ${range('north')} m north, by area`);
 }
 
 await fs.mkdir(new URL('raw/', dir), { recursive: true });

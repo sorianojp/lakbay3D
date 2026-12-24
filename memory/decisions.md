@@ -65,3 +65,6 @@
 
 ## 2026-12-24 — Match Buildings To Photos One By One
 - **Why:** Photos share map positions, so each building is matched by its sign, its corner and its outline. If two outlines could fit, it is left out. A confirmed class beats nearby map labels. Business signs are not copied, because the photos are years old.
+
+## 2026-12-24 — Line Up The Height Grid Before Sampling
+- **Why:** Google's height grid sits about 2 to 5 m north of the building outlines, and up to 3 m east or west, varying by area. `sampleHeights` measures this per 2 km block and corrects for it. It gives more buildings a measured height, but does not reduce the average error (about 2.7 m against 43 buildings with mapped floors). Heights are not rescaled to fit those floors, because 43 buildings are too few.

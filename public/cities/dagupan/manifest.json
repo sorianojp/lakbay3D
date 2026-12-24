@@ -1,9 +1,10 @@
 {
- "format": 2,
+ "format": 3,
  "id": "dagupan",
  "name": "Dagupan City",
- "snapshot": "2026-12-24T01:49:13Z",
- "attribution": "© OpenStreetMap contributors (ODbL); terrain: DeltaDTM v1.1 (CC BY 4.0), produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018",
+ "snapshot": "2026-12-24T02:08:27Z",
+ "overtureRelease": "2026-12-16.0",
+ "attribution": "© OpenStreetMap contributors, Overture Maps Foundation (ODbL); buildings also from Microsoft Global ML Building Footprints (ODbL), Google Open Buildings (CC BY 4.0) and Esri Community Maps contributors (CC BY 4.0); building heights: Google Open Buildings 2.5D Temporal (CC BY 4.0); terrain: DeltaDTM v1.1 (CC BY 4.0), produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018",
  "terrain": {
   "zoom": 14,
   "minX": 13666,

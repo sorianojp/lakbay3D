@@ -44,3 +44,9 @@
 
 ## 2026-12-24 — Water Is Cut Out of the Terrain, Not Draped Over It
 - **Why:** A 24 m terrain grid cannot follow a riverbank, so land poked through draped water. A per-tile mask gives exact shorelines without a denser mesh. Ground height under rivers is interpolated between the banks so bridge decks do not sag.
+
+## 2026-12-24 — Overture Footprints With Google Satellite Heights for Dagupan
+- **Why:** OSM has only about 5,600 of Dagupan's roughly 73,000 buildings. Overture merges OSM with Microsoft and Google footprints (ODbL). Heights come from Google Open Buildings 2.5D Temporal, used under CC BY 4.0. Mapped heights and floor counts always win over satellite heights.
+
+## 2026-12-24 — A Place Name Marks Only the Building It Stands In
+- **Why:** With every house mapped, the old 18 to 48 m search radius would have turned whole blocks into schools or churches. This applies to baked buildings only.

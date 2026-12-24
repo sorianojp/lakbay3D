@@ -63,7 +63,7 @@ export function parseOsmMeters(raw: string | undefined): number | undefined {
   return val;
 }
 
-function normalizeRoofShape(raw: string | undefined): OsmRoofShape | undefined {
+export function normalizeRoofShape(raw: string | undefined): OsmRoofShape | undefined {
   if (!raw) return undefined;
   const s = raw.trim().toLowerCase();
   if (s === 'flat') return 'flat';

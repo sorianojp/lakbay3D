@@ -2,7 +2,7 @@ import { LocalProjection } from '../geo/projection';
 import { ParsedTileData } from './TileFetcher';
 
 /** Must match FORMAT in pipeline/bake.mjs */
-const SUPPORTED_FORMAT = 2;
+const SUPPORTED_FORMAT = 3;
 
 interface BakedRoad {
   id: number;
@@ -23,7 +23,22 @@ interface BakedRoad {
   layer?: number;
 }
 
+interface BakedBuilding {
+  /** Rings: first point absolute, the rest as steps, in millionths of a degree */
+  r: number[][];
+  /** Height in meters */
+  h: number;
+  /** Height source: osm, derived from floors, satellite, or estimated */
+  s: 'o' | 'd' | 's' | 'e';
+  /** Overture building class, name, roof shape and minimum height */
+  c?: string;
+  n?: string;
+  f?: string;
+  m?: number;
+}
+
 export interface BakedTile {
+  buildings: BakedBuilding[];
   roads: BakedRoad[];
   water: Array<{ kind: string; name?: string; level: number; rings: number[][] }>;
   waterways: Array<{ kind: string; name?: string; points: number[] }>;
@@ -97,7 +112,7 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** Replace a live tile's roads, rivers and ponds with the baked city data. The sea still comes from the live tile. */
+/** Replace a live tile's buildings, roads, rivers and ponds with the baked city data. The sea still comes from the live tile. */
 export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projection: LocalProjection): void {
   const toLocal = (flat: number[]) => {
     const out: Array<{ x: number; z: number }> = [];
@@ -105,6 +120,25 @@ export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projectio
     return out;
   };
 
+  // Live tiles run outer rings clockwise on screen and holes the other way, and the mesh code relies on that
+  const orient = (rings: Array<Array<{ x: number; z: number }>>) =>
+    rings.map((ring, i) => {
+      let area = 0;
+      ring.forEach((p, k) => {
+        const q = ring[(k + 1) % ring.length];
+        area += p.x * q.z - q.x * p.z;
+      });
+      return area > 0 === (i === 0) ? ring : [...ring].reverse();
+    });
+
+  data.buildings = baked.buildings.map((b) => ({
+    rings: orient(b.r.map((steps) => {
+      const flat = [...steps];
+      for (let i = 2; i < flat.length; i++) flat[i] += flat[i - 2];
+      return toLocal(flat);
+    })),
+    props: { baked: true, render_height: b.h, render_min_height: b.m ?? 0, class: b.c, name: b.n, roof: b.f },
+  }));
   data.roads = [];
   data.roadNames = [];
   for (const road of baked.roads) {
@@ -126,7 +160,7 @@ export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projectio
   }
   data.water = [
     ...data.water.filter((w) => w.props['class'] === 'ocean'),
-    ...baked.water.map((w) => ({ rings: w.rings.map(toLocal), props: { class: w.kind, name: w.name, level: w.level } })),
+    ...baked.water.map((w) => ({ rings: orient(w.rings.map(toLocal)), props: { class: w.kind, name: w.name, level: w.level } })),
   ];
   data.waterways = baked.waterways.map((w) => ({ points: toLocal(w.points), props: { class: w.kind, name: w.name } }));
 }

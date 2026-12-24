@@ -1,16 +1,17 @@
 /** Turn a city snapshot into app tiles: node pipeline/bake.mjs pangasinan/dagupan */
 import fs from 'node:fs/promises';
-import { boundsOverlap, clipPolygon, tileBounds } from './lib/geo.mjs';
+import { pickHeight } from './lib/buildings.mjs';
+import { boundsOf, boundsOverlap, clipPolygon, tileBounds, tileKeyAt } from './lib/geo.mjs';
 import { checkOverrides, normalizeRoads, normalizeWater, outsideWater, roadsForTile, solveBridges } from './lib/normalize.mjs';
 import { buildTerrain, readDem, setWaterLevels } from './lib/terrain.mjs';
 
-const FORMAT = 2;
+const FORMAT = 3;
 const BUFFER_M = 60;
 const cityPath = process.argv[2] ?? 'pangasinan/dagupan';
 const dir = new URL(`../data/${cityPath}/`, import.meta.url);
 const read = async (f) => JSON.parse(await fs.readFile(new URL(f, dir), 'utf8'));
-const [city, overrides, rawRoads, rawWater] = await Promise.all(
-  ['city.json', 'overrides/roads.json', 'raw/roads.json', 'raw/water.json'].map(read)
+const [city, overrides, rawRoads, rawWater, rawBuildings] = await Promise.all(
+  ['city.json', 'overrides/roads.json', 'raw/roads.json', 'raw/water.json', 'raw/buildings.json'].map(read)
 );
 const { zoom, tiles } = city;
 const top = tileBounds(zoom, tiles.minX, tiles.minY).north;
@@ -32,6 +33,7 @@ if (roads.length < city.minRoads) problems.push(`only ${roads.length} roads, exp
 if (water.polygons.length < city.minWaterPolygons) problems.push(`only ${water.polygons.length} water polygons, expected at least ${city.minWaterPolygons}`);
 for (const name of city.requiredBridges) if (!bridges.some((b) => b.name === name)) problems.push(`missing bridge: ${name}`);
 for (const r of roads) if (r.points.length < 2 || r.points.flat().some((v) => !Number.isFinite(v))) problems.push(`road ${r.id}: bad geometry`);
+if (rawBuildings.buildings.length < city.buildings.minCount) problems.push(`only ${rawBuildings.buildings.length} buildings, expected at least ${city.buildings.minCount}`);
 if (terrain.heights.some((h) => !Number.isFinite(h) || h > 300)) problems.push('terrain has impossible heights');
 if (problems.length > 0) {
   console.error(`Nothing written. Fix these first:\n- ${problems.join('\n- ')}`);
@@ -47,6 +49,29 @@ const packRoad = (r) => ({
   layer: r.group?.passesOver ? Math.max(1, r.layer) : undefined,
 });
 
+/** First point absolute, the rest as steps from the previous point, in millionths of a degree */
+const qSteps = (ring) => {
+  const flat = q(ring);
+  return flat.map((v, i) => (i < 2 ? v : v - flat[i - 2]));
+};
+const heightSources = {};
+const packBuilding = (b) => {
+  const [height, source] = pickHeight(b);
+  heightSources[source] = (heightSources[source] ?? 0) + 1;
+  return {
+    r: b.rings.map(qSteps), h: Math.round(height * 10) / 10, s: source[0],
+    c: b.class, n: b.name, f: b.roof, m: b.minHeight || undefined,
+  };
+};
+// Each building belongs to exactly one tile: the one holding the middle of its bounds
+const buildingsByTile = new Map();
+for (const b of rawBuildings.buildings) {
+  const box = boundsOf(b.rings[0]);
+  const key = tileKeyAt((box.west + box.east) / 2, (box.south + box.north) / 2, zoom);
+  if (!buildingsByTile.has(key)) buildingsByTile.set(key, []);
+  buildingsByTile.get(key).push(b);
+}
+
 const outDir = new URL(`../public/cities/${city.id}/`, import.meta.url);
 await fs.rm(outDir, { recursive: true, force: true });
 await fs.mkdir(new URL('tiles/', outDir), { recursive: true });
@@ -56,6 +81,7 @@ for (let x = tiles.minX; x <= tiles.maxX; x++) {
   for (let y = tiles.minY; y <= tiles.maxY; y++) {
     const b = tileBounds(zoom, x, y);
     const tile = {
+      buildings: (buildingsByTile.get(`${zoom}/${x}/${y}`) ?? []).map(packBuilding),
       roads: roadsForTile(roads, b, BUFFER_M).map(packRoad),
       water: water.polygons.filter((p) => boundsOverlap(p.bounds, b)).flatMap((p) =>
         clipPolygon(p.rings, b).map((rings) => ({ kind: p.kind, name: p.name, level: Math.round(p.level * 100) / 100, rings: rings.map(q) }))
@@ -77,8 +103,8 @@ await fs.writeFile(new URL('terrain.bin', outDir), packed);
 
 const count = (list, f) => list.reduce((m, r) => ({ ...m, [f(r)]: (m[f(r)] ?? 0) + 1 }), {});
 await fs.writeFile(new URL('manifest.json', outDir), JSON.stringify({
-  format: FORMAT, id: city.id, name: city.name, snapshot: rawRoads.osm3s.timestamp_osm_base,
-  attribution: '© OpenStreetMap contributors (ODbL); terrain: DeltaDTM v1.1 (CC BY 4.0), produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018',
+  format: FORMAT, id: city.id, name: city.name, snapshot: rawRoads.osm3s.timestamp_osm_base, overtureRelease: rawBuildings.release,
+  attribution: '© OpenStreetMap contributors, Overture Maps Foundation (ODbL); buildings also from Microsoft Global ML Building Footprints (ODbL), Google Open Buildings (CC BY 4.0) and Esri Community Maps contributors (CC BY 4.0); building heights: Google Open Buildings 2.5D Temporal (CC BY 4.0); terrain: DeltaDTM v1.1 (CC BY 4.0), produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018',
   terrain: { zoom, ...tiles, cols: terrain.cols, rows: terrain.rows, tidalLevelM: city.elevation.tidalLevelM },
   tiles: keys, bridges,
 }, null, 1));
@@ -90,3 +116,4 @@ console.log(`bridges ${bridges.length}, passing over roads: ${bridges.filter((b)
 const sorted = Float64Array.from(terrain.heights).sort();
 const pct = (p) => sorted[Math.floor(p * (sorted.length - 1))].toFixed(2);
 console.log(`terrain ${terrain.cols}x${terrain.rows}, heights ${pct(0)} / ${pct(0.5)} / ${pct(1)} m (min / median / max), DEM covers ${(terrain.coverage * 100).toFixed(0)}% of cells outside mapped ponds and rivers, ${terrain.raised} cells raised above the tide`);
+console.log('buildings', rawBuildings.buildings.length, count(rawBuildings.buildings, (b) => b.source), 'height source', heightSources);

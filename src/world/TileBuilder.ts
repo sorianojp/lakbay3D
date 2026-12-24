@@ -1116,11 +1116,15 @@ function collectDrivableRoadSegments(preparedRoads: PreparedMainRoad[]): MainRoa
 const SEG_CELL_M = 32;
 /** Largest distance beyond a segment's own bounds that any lookup below may search */
 const SEG_PAD_M = 28;
-const segGrids = new WeakMap<readonly RoadClearanceSeg[], Map<string, RoadClearanceSeg[]>>();
+type Bounded = Pick<RoadClearanceSeg, 'minX' | 'maxX' | 'minZ' | 'maxZ'>;
+const boundsGrids = new WeakMap<readonly Bounded[], Map<string, Bounded[]>>();
 
-/** Road segments whose bounds, padded by SEG_PAD_M, may contain (x, z), in their original order */
-function segsNear<T extends RoadClearanceSeg>(segs: readonly T[], x: number, z: number): readonly T[] {
-  let grid = segGrids.get(segs);
+/**
+ * Road segments or footprints whose bounds, padded by SEG_PAD_M, may contain (x, z), in their original order.
+ * The list is indexed on first use, so it must be complete by then.
+ */
+function segsNear<T extends Bounded>(segs: readonly T[], x: number, z: number): readonly T[] {
+  let grid = boundsGrids.get(segs);
   if (!grid) {
     grid = new Map();
     for (const s of segs) {
@@ -1135,7 +1139,7 @@ function segsNear<T extends RoadClearanceSeg>(segs: readonly T[], x: number, z: 
         }
       }
     }
-    segGrids.set(segs, grid);
+    boundsGrids.set(segs, grid);
   }
   return (grid.get(`${Math.floor(x / SEG_CELL_M)},${Math.floor(z / SEG_CELL_M)}`) ?? []) as T[];
 }
@@ -1242,8 +1246,7 @@ function isInsideAnyBuilding(
   footprints: BuildingFootprint[],
   margin = 0
 ): boolean {
-  for (let i = 0; i < footprints.length; i++) {
-    const f = footprints[i];
+  for (const f of segsNear(footprints, x, z)) {
     if (
       x + margin < f.minX ||
       x - margin > f.maxX ||
@@ -2340,7 +2343,7 @@ function buildPyramidalRoof(
   const area = signedArea(outer);
   if (Math.abs(area) < 4) return null;
 
-  const flip = area > 0 ? -1 : 1;
+  const flip = area > 0 ? 1 : -1; // wind each face so it points up
   const positions: number[] = [];
   const uvs: number[] = [];
   const colors: number[] = [];
@@ -2427,7 +2430,7 @@ function buildRidgedHipRoof(
   const useRidge =
     ridgeHalf > 0.8 && pointInRing(r1x, r1z, outer) && pointInRing(r2x, r2z, outer);
 
-  const flip = area > 0 ? -1 : 1;
+  const flip = area > 0 ? 1 : -1; // wind each face so it points up
   const positions: number[] = [];
   const uvs: number[] = [];
   const colors: number[] = [];
@@ -2502,8 +2505,9 @@ function buildingCrossesDrivableRoad(
   minX: number, maxX: number, minZ: number, maxZ: number,
   roadSegs: RoadClearanceSeg[]
 ): boolean {
-  for (let sIdx = 0; sIdx < roadSegs.length; sIdx++) {
-    const s = roadSegs[sIdx];
+  // The grid covers anything within SEG_PAD_M of the center, which is enough for all but very large buildings
+  const isLarge = maxX - minX > SEG_PAD_M * 2 || maxZ - minZ > SEG_PAD_M * 2;
+  for (const s of isLarge ? roadSegs : segsNear(roadSegs, (minX + maxX) / 2, (minZ + maxZ) / 2)) {
     if (maxX < s.minX || minX > s.maxX || maxZ < s.minZ || minZ > s.maxZ) continue;
 
     // 1. Check road endpoints AND midpoint strictly inside the building polygon!
@@ -2694,7 +2698,8 @@ function buildRealisticBuildings(
     // Skip near-duplicate overlapping footprints (OSM parent outline + identical building:part!)
     let isDuplicate = false;
     let overlapsAnother = false;
-    for (let k = 0; k < acceptedMeta.length; k++) {
+    // Baked footprints were already merged and deduplicated by Overture
+    for (let k = 0; b.props['baked'] !== true && k < acceptedMeta.length; k++) {
       const m = acceptedMeta[k];
       if (maxX < m.minX || minX > m.maxX || maxZ < m.minZ || minZ > m.maxZ) continue;
       overlapsAnother = true;
@@ -2762,7 +2767,7 @@ function buildRealisticBuildings(
 
     // Match live Overpass architectural tags (height, min_height, building:levels, roof:shape)
     let matchedOverpass = undefined;
-    if (overpass && overpass.buildings.length > 0) {
+    if (overpass && overpass.buildings.length > 0 && b.props['baked'] !== true) {
       let bestD2 = 14 * 14;
       for (let oi = 0; oi < overpass.buildings.length; oi++) {
         const ob = overpass.buildings[oi];

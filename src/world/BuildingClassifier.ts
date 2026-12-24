@@ -1,5 +1,5 @@
 import { EXPLORER_CONFIG } from '../config';
-import { OverpassBuildingTag } from './OverpassEnricher';
+import { OverpassBuildingTag, normalizeRoofShape } from './OverpassEnricher';
 import { ParsedLanduseZone, ParsedPOI } from './TileFetcher';
 
 export type BuildingKind =
@@ -66,7 +66,9 @@ export function classifyBuilding(
   const rawHeight = Number(props['render_height'] ?? 0);
   const minHeight = overpassTag?.minHeight ?? Number(props['render_min_height'] ?? 0);
   const explicitColor = parseHexColor(overpassTag?.colour ?? props['colour']);
-  const osmBldg = (overpassTag?.buildingTag ?? '').toLowerCase();
+  // Baked city buildings carry their own class and a real or satellite-derived height
+  const isBaked = props['baked'] === true;
+  const osmBldg = String(overpassTag?.buildingTag ?? (isBaked ? props['class'] : undefined) ?? '').toLowerCase();
 
   // 1. Check nearby / interior POI to know EXACTLY what this building is!
   let matchedPoi: ParsedPOI | null = null;
@@ -78,6 +80,8 @@ export function classifyBuilding(
     const dx = p.x - cx;
     const dz = p.z - cz;
     const d2 = dx * dx + dz * dz;
+    // With every house mapped, a place marks only the building it stands in, not the whole block
+    if (isBaked && (footprintArea < 80 || Math.abs(dx) > bw * 0.5 + 2 || Math.abs(dz) > bd * 0.5 + 2)) continue;
     if (d2 < bestDistSq) {
       bestDistSq = d2;
       matchedPoi = p;
@@ -196,6 +200,10 @@ export function classifyBuilding(
   } else if (osmBldg === 'house' || osmBldg === 'residential' || osmBldg === 'detached' || footprintArea < 175) {
     // Typical Philippine house / townhouse footprint!
     kind = 'house';
+  } else if (isBaked && footprintArea < 460) {
+    kind = rawHeight >= 6.5 ? 'commercial' : 'house';
+  } else if (isBaked) {
+    kind = rawHeight >= 11 ? 'condo' : 'commercial';
   } else if (footprintArea < 460) {
     kind = hash > 0.45 ? 'commercial' : 'heritage';
   } else {
@@ -205,7 +213,9 @@ export function classifyBuilding(
   // 4. Compute 1:1 REAL-WORLD height:
   //    (1) Exact OSM `height` tag -> (2) `building:levels * 3.2m` (+ roof height) -> (3) MVT `render_height` -> (4) realistic fallback
   let height: number;
-  if (overpassTag?.height && overpassTag.height > 2) {
+  if (isBaked) {
+    height = rawHeight;
+  } else if (overpassTag?.height && overpassTag.height > 2) {
     height = Math.min(overpassTag.height, 320);
   } else if (overpassTag?.levels && overpassTag.levels > 0) {
     height = Math.min(
@@ -251,14 +261,15 @@ export function classifyBuilding(
   }
 
   // Optional explicit OSM `roof:shape` override (flat, gabled, hipped, pyramidal)
+  const roofShape = overpassTag?.roofShape ?? normalizeRoofShape(isBaked ? (props['roof'] as string | undefined) : undefined);
   const roofOverride: BuildingProfile['roofStyle'] | null =
-    overpassTag?.roofShape === 'flat'
+    roofShape === 'flat'
       ? 'flat'
-      : overpassTag?.roofShape === 'gabled'
+      : roofShape === 'gabled'
         ? 'gable'
-        : overpassTag?.roofShape === 'hipped'
+        : roofShape === 'hipped'
           ? 'hip'
-          : overpassTag?.roofShape === 'pyramidal'
+          : roofShape === 'pyramidal'
             ? 'pyramidal'
             : null;
   const roofHeight = overpassTag?.roofHeight;

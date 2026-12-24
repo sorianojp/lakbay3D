@@ -10,6 +10,12 @@ export function tileBounds(z, x, y) {
   return { west: (x / n) * 360 - 180, east: ((x + 1) / n) * 360 - 180, north: lat(y), south: lat(y + 1) };
 }
 
+export function tileKeyAt(lng, lat, z) {
+  const n = 2 ** z;
+  const y = ((1 - Math.asinh(Math.tan(lat * RAD)) / Math.PI) / 2) * n;
+  return `${z}/${Math.floor(((lng + 180) / 360) * n)}/${Math.floor(y)}`;
+}
+
 /** Local meters around a reference latitude: accurate to well under 1% across a city */
 export function toMeters([lng, lat], refLat) {
   return [lng * 111320 * Math.cos(refLat * RAD), lat * 110574];

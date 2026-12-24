@@ -1,6 +1,10 @@
-/** Download an OpenStreetMap snapshot for a city: node pipeline/fetch.mjs pangasinan/dagupan */
+/**
+ * Download a city's source data: node pipeline/fetch.mjs pangasinan/dagupan [roads] [water] [elevation] [buildings]
+ * With no parts named, everything is refreshed.
+ */
 import fs from 'node:fs/promises';
 import { padBounds, tileBounds } from './lib/geo.mjs';
+import { addHeights, fetchFootprints } from './lib/buildings.mjs';
 import { listEntries, readEntry } from './lib/remote-zip.mjs';
 
 /** DeltaDTM v1.1 (Pronk et al.), CC BY 4.0, doi:10.4121/21997565.v4. Heights are meters above EGM2008. */
@@ -11,7 +15,7 @@ const DELTADTM_ASIA = {
 
 const city = process.argv[2] ?? 'pangasinan/dagupan';
 const dir = new URL(`../data/${city}/`, import.meta.url);
-const { zoom, tiles, elevation } = JSON.parse(await fs.readFile(new URL('city.json', dir), 'utf8'));
+const { zoom, tiles, elevation, buildings: buildingConfig } = JSON.parse(await fs.readFile(new URL('city.json', dir), 'utf8'));
 const nw = tileBounds(zoom, tiles.minX, tiles.minY);
 const se = tileBounds(zoom, tiles.maxX, tiles.maxY);
 const b = padBounds({ west: nw.west, north: nw.north, east: se.east, south: se.south }, 400);
@@ -58,11 +62,25 @@ async function downloadDem(wanted) {
   }));
 }
 
+async function downloadBuildings() {
+  const region = { west: nw.west, north: nw.north, east: se.east, south: se.south };
+  const { release, buildings } = await fetchFootprints(region);
+  await addHeights(buildings, buildingConfig);
+  await fs.writeFile(new URL('raw/buildings.json', dir), JSON.stringify({ release, buildings }));
+  const withHeight = buildings.filter((x) => x.sampledHeight !== undefined).length;
+  console.log(`buildings: ${buildings.length} from Overture ${release}, ${withHeight} with a sampled height`);
+}
+
 await fs.mkdir(new URL('raw/', dir), { recursive: true });
-const names = Object.keys(queries);
+const parts = process.argv.slice(3);
+const unknown = parts.filter((p) => !['roads', 'water', 'elevation', 'buildings'].includes(p));
+if (unknown.length > 0) throw new Error(`unknown part: ${unknown.join(', ')}`);
+const wants = (part) => parts.length === 0 || parts.includes(part);
+const names = Object.keys(queries).filter(wants);
 const [results] = await Promise.all([
   Promise.all(names.map((n) => download(n, queries[n]))),
-  downloadDem(elevation.demTiles),
+  wants('elevation') && downloadDem(elevation.demTiles),
+  wants('buildings') && downloadBuildings(),
 ]);
 for (const [i, name] of names.entries()) {
   await fs.writeFile(new URL(`raw/${name}.json`, dir), JSON.stringify(results[i]));

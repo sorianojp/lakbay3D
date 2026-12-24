@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assembleRings, clipPolygon } from './geo.mjs';
+import { heightInside, pickHeight } from './buildings.mjs';
+import { assembleRings, clipPolygon, tileBounds, tileKeyAt } from './geo.mjs';
+import { toUtm } from './utm.mjs';
 import { checkOverrides, normalizeRoads, normalizeWater, outsideWater, roadsForTile, solveBridges } from './normalize.mjs';
 
 import { parseDirectory } from './remote-zip.mjs';
@@ -113,4 +115,30 @@ test('reads ZIP64 offsets from an archive index', () => {
   dir.writeUInt16LE(8, 53);
   dir.writeBigUInt64LE(6536458566n, 55);
   assert.deepEqual(parseDirectory(dir).map((e) => [e.name, e.size, e.offset]), [['a.tif', 7, 6536458566]]);
+});
+
+test('converts to UTM', () => {
+  const [x, y] = toUtm(0, 0, 31);
+  assert.ok(Math.abs(x - 166021.443) < 0.01 && Math.abs(y) < 0.01);
+  assert.ok(Math.abs(toUtm(123, 16, 51)[0] - 500000) < 1e-6);
+});
+
+test('finds the tile holding a point', () => {
+  const b = tileBounds(14, 13668, 7452);
+  assert.equal(tileKeyAt((b.west + b.east) / 2, (b.south + b.north) / 2, 14), '14/13668/7452');
+});
+
+test('building height uses only pixels inside the footprint that look built', () => {
+  const raster = { west: 0, north: 4, size: 1, width: 4, height: 4, heights: new Array(16).fill(5), presence: new Array(16).fill(0.9) };
+  raster.heights[0] = 90; // outside the footprint
+  raster.heights[5] = 80;
+  raster.presence[5] = 0; // inside, but not a building
+  assert.equal(heightInside([[1, 0], [4, 0], [4, 3], [1, 3]], raster), 5);
+  assert.equal(heightInside([[20, 20], [21, 20], [21, 21]], raster), undefined);
+});
+
+test('mapped floors beat satellite heights', () => {
+  assert.deepEqual(pickHeight({ floors: 2, sampledHeight: 9 }), [6.4, 'derived']);
+  assert.deepEqual(pickHeight({ sampledHeight: 1 }), [2.6, 'satellite']);
+  assert.deepEqual(pickHeight({}), [4, 'estimated']);
 });

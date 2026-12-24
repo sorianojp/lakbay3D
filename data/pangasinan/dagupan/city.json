@@ -6,6 +6,7 @@
   "zoom": 14,
   "tiles": { "minX": 13666, "maxX": 13670, "minY": 7448, "maxY": 7453 },
   "elevation": { "demTiles": ["N16E120"], "cellsPerTile": 96, "tidalLevelM": 0, "tidalLevelSource": "estimated" },
+  "buildings": { "utmZone": 51, "heightTile": "33", "heightYear": 2023, "minCount": 50000 },
   "requiredBridges": ["Magsaysay Bridge", "Quintos Bridge", "Dawel Bridge", "Tanap Bridge", "Tambac Bridge", "Pantal Bridge № 1"],
   "minRoads": 2000,
   "minWaterPolygons": 80

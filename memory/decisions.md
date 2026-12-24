@@ -29,3 +29,12 @@
 
 ## 2026-12-24 — Limit Teleport by Province Polygon, Not a Bounding Box
 - **Why:** Pangasinan's bounding box also contains Baguio and parts of neighboring provinces.
+
+## 2026-12-24 — Bake City Data Into the Existing z14 Tile Layout
+- **Why:** The renderer already streams z14 tiles, so baked tiles drop in and any failure falls back to live data. Each tile carries whole roads and whole bridges, so neighbors agree on bridge heights.
+
+## 2026-12-24 — Bridge Type Is Decided in the Pipeline
+- **Why:** Only the full city network shows whether a bridge passes over a road (`flyover`) or just water (`low`).
+
+## 2026-12-24 — Residential Streets Never Move Buildings
+- **Why:** Their widths are mostly estimates, while building footprints are mapped. Nudging had shifted or removed 563 of about 4,460 buildings around downtown.

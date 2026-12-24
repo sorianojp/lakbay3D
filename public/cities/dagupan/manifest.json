@@ -1,0 +1,1518 @@
+{
+ "format": 1,
+ "id": "dagupan",
+ "name": "Dagupan City",
+ "snapshot": "2026-12-24T01:49:13Z",
+ "attribution": "© OpenStreetMap contributors (ODbL)",
+ "tiles": [
+  "14/13666/7448",
+  "14/13666/7449",
+  "14/13666/7450",
+  "14/13666/7451",
+  "14/13666/7452",
+  "14/13666/7453",
+  "14/13667/7448",
+  "14/13667/7449",
+  "14/13667/7450",
+  "14/13667/7451",
+  "14/13667/7452",
+  "14/13667/7453",
+  "14/13668/7448",
+  "14/13668/7449",
+  "14/13668/7450",
+  "14/13668/7451",
+  "14/13668/7452",
+  "14/13668/7453",
+  "14/13669/7448",
+  "14/13669/7449",
+  "14/13669/7450",
+  "14/13669/7451",
+  "14/13669/7452",
+  "14/13669/7453",
+  "14/13670/7448",
+  "14/13670/7449",
+  "14/13670/7450",
+  "14/13670/7451",
+  "14/13670/7452",
+  "14/13670/7453"
+ ],
+ "bridges": [
+  {
+   "wayIds": [
+    43321930,
+    825698132
+   ],
+   "cls": "residential",
+   "at": [
+    120.349422,
+    16.005337
+   ],
+   "lengthM": 49,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    43322519
+   ],
+   "cls": "residential",
+   "at": [
+    120.372678,
+    16.079928
+   ],
+   "lengthM": 38,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Mangueragday Br.",
+   "road": "Dagupan - Bonuan Road",
+   "wayIds": [
+    43322521
+   ],
+   "cls": "primary",
+   "at": [
+    120.385546,
+    16.101887
+   ],
+   "lengthM": 90,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    43322524
+   ],
+   "cls": "tertiary",
+   "at": [
+    120.366751,
+    16.056087
+   ],
+   "lengthM": 44,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Paldakit Bridge",
+   "road": "National Highway",
+   "wayIds": [
+    43322551
+   ],
+   "cls": "trunk",
+   "at": [
+    120.370562,
+    16.048535
+   ],
+   "lengthM": 28,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Bolosan Br.",
+   "road": "Urdaneta - Dagupan Road",
+   "wayIds": [
+    43323958
+   ],
+   "cls": "trunk",
+   "at": [
+    120.363982,
+    16.021426
+   ],
+   "lengthM": 39,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    43323969
+   ],
+   "cls": "residential",
+   "at": [
+    120.365912,
+    16.045519
+   ],
+   "lengthM": 38,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Bayaoas Bridge",
+   "road": "Tambac Highway",
+   "wayIds": [
+    43323977
+   ],
+   "cls": "trunk",
+   "at": [
+    120.358625,
+    16.045447
+   ],
+   "lengthM": 58,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "road": "Daang Kaalugan",
+   "wayIds": [
+    43324500
+   ],
+   "cls": "residential",
+   "at": [
+    120.372579,
+    16.033491
+   ],
+   "lengthM": 50,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "road": "Bacayao Norte Road",
+   "wayIds": [
+    47059582
+   ],
+   "cls": "residential",
+   "at": [
+    120.346984,
+    16.032295
+   ],
+   "lengthM": 12,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47059623
+   ],
+   "cls": "path",
+   "at": [
+    120.35215,
+    16.048166
+   ],
+   "lengthM": 12,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Tambac Bridge",
+   "road": "Tambac Highway",
+   "wayIds": [
+    47059628
+   ],
+   "cls": "trunk",
+   "at": [
+    120.354291,
+    16.046408
+   ],
+   "lengthM": 21,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    47059634
+   ],
+   "cls": "residential",
+   "at": [
+    120.353788,
+    16.050962
+   ],
+   "lengthM": 10,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47059635
+   ],
+   "cls": "residential",
+   "at": [
+    120.351253,
+    16.049856
+   ],
+   "lengthM": 53,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    47059657
+   ],
+   "cls": "tertiary",
+   "at": [
+    120.36304,
+    16.051855
+   ],
+   "lengthM": 10,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47059665
+   ],
+   "cls": "tertiary",
+   "at": [
+    120.36423,
+    16.053596
+   ],
+   "lengthM": 24,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47094140
+   ],
+   "cls": "residential",
+   "at": [
+    120.346986,
+    16.022847
+   ],
+   "lengthM": 37,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Parongking Bridge",
+   "wayIds": [
+    47094173
+   ],
+   "cls": "residential",
+   "at": [
+    120.360968,
+    16.026452
+   ],
+   "lengthM": 35,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47094209
+   ],
+   "cls": "residential",
+   "at": [
+    120.359966,
+    16.032047
+   ],
+   "lengthM": 27,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47228825
+   ],
+   "cls": "service",
+   "at": [
+    120.359426,
+    16.004069
+   ],
+   "lengthM": 7,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47228827
+   ],
+   "cls": "residential",
+   "at": [
+    120.359207,
+    16.00602
+   ],
+   "lengthM": 16,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47228831
+   ],
+   "cls": "service",
+   "at": [
+    120.359193,
+    16.005393
+   ],
+   "lengthM": 11,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47228833
+   ],
+   "cls": "residential",
+   "at": [
+    120.361763,
+    16.006805
+   ],
+   "lengthM": 38,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47228882
+   ],
+   "cls": "path",
+   "at": [
+    120.371162,
+    16.016407
+   ],
+   "lengthM": 15,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47270888
+   ],
+   "cls": "tertiary",
+   "at": [
+    120.382608,
+    16.072114
+   ],
+   "lengthM": 10,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47337839
+   ],
+   "cls": "residential",
+   "at": [
+    120.373353,
+    16.04452
+   ],
+   "lengthM": 27,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47377803
+   ],
+   "cls": "residential",
+   "at": [
+    120.384247,
+    16.051451
+   ],
+   "lengthM": 9,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47377804
+   ],
+   "cls": "residential",
+   "at": [
+    120.384105,
+    16.05131
+   ],
+   "lengthM": 7,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47377806
+   ],
+   "cls": "residential",
+   "at": [
+    120.384408,
+    16.051569
+   ],
+   "lengthM": 8,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47377809
+   ],
+   "cls": "residential",
+   "at": [
+    120.384493,
+    16.051639
+   ],
+   "lengthM": 7,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47377815
+   ],
+   "cls": "residential",
+   "at": [
+    120.3858,
+    16.052752
+   ],
+   "lengthM": 8,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47377824
+   ],
+   "cls": "residential",
+   "at": [
+    120.386364,
+    16.053171
+   ],
+   "lengthM": 6,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47377871
+   ],
+   "cls": "residential",
+   "at": [
+    120.371649,
+    16.08703
+   ],
+   "lengthM": 14,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    47377886
+   ],
+   "cls": "residential",
+   "at": [
+    120.379796,
+    16.086036
+   ],
+   "lengthM": 17,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Magsaysay Bridge",
+   "road": "Perez Boulevard",
+   "wayIds": [
+    96383800
+   ],
+   "cls": "primary",
+   "at": [
+    120.341086,
+    16.041634
+   ],
+   "lengthM": 90,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "name": "Quintos Bridge",
+   "road": "A. B. Fernandez Avenue",
+   "wayIds": [
+    96383812
+   ],
+   "cls": "primary",
+   "at": [
+    120.340614,
+    16.04492
+   ],
+   "lengthM": 103,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    97331228
+   ],
+   "cls": "residential",
+   "at": [
+    120.337802,
+    16.034646
+   ],
+   "lengthM": 23,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    97331687
+   ],
+   "cls": "residential",
+   "at": [
+    120.334684,
+    16.034154
+   ],
+   "lengthM": 22,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "name": "Pantal Bridge № 1",
+   "road": "Jose de Venecia Avenue",
+   "wayIds": [
+    97334896
+   ],
+   "cls": "trunk",
+   "at": [
+    120.328445,
+    16.045028
+   ],
+   "lengthM": 431,
+   "passesOver": true,
+   "crosses": [
+    368719331,
+    1094598468
+   ],
+   "overWater": true
+  },
+  {
+   "name": "Dawel Bridge",
+   "road": "Don Marcelo I. Balolong Sr. Avenue",
+   "wayIds": [
+    97339962
+   ],
+   "cls": "primary",
+   "at": [
+    120.339606,
+    16.059348
+   ],
+   "lengthM": 145,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "name": "Manat Bridge",
+   "road": "Highway 55",
+   "wayIds": [
+    103263567
+   ],
+   "cls": "trunk",
+   "at": [
+    120.283572,
+    16.01168
+   ],
+   "lengthM": 244,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "name": "Gayaman Bridge",
+   "road": "Gayaman Road",
+   "wayIds": [
+    107530358
+   ],
+   "cls": "trunk",
+   "at": [
+    120.302669,
+    16.011282
+   ],
+   "lengthM": 92,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "road": "Malong Street",
+   "wayIds": [
+    108849744
+   ],
+   "cls": "tertiary",
+   "at": [
+    120.34831,
+    16.009005
+   ],
+   "lengthM": 56,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    156761668
+   ],
+   "cls": "residential",
+   "at": [
+    120.298896,
+    16.041808
+   ],
+   "lengthM": 137,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    164720347
+   ],
+   "cls": "path",
+   "at": [
+    120.341217,
+    16.051261
+   ],
+   "lengthM": 19,
+   "passesOver": true,
+   "crosses": [
+    96383808
+   ],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    164751595
+   ],
+   "cls": "path",
+   "at": [
+    120.335643,
+    16.043997
+   ],
+   "lengthM": 20,
+   "passesOver": true,
+   "crosses": [
+    96383789
+   ],
+   "overWater": false
+  },
+  {
+   "name": "Tanap Bridge",
+   "road": "Don Marcelo I. Balolong Sr. Avenue",
+   "wayIds": [
+    339084599
+   ],
+   "cls": "primary",
+   "at": [
+    120.337437,
+    16.063334
+   ],
+   "lengthM": 55,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "name": "Pantal Br. 3",
+   "road": "Jose de Venecia Avenue",
+   "wayIds": [
+    339084843
+   ],
+   "cls": "trunk",
+   "at": [
+    120.33697,
+    16.054342
+   ],
+   "lengthM": 30,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Pantal Br. 2",
+   "road": "Jose de Venecia Avenue",
+   "wayIds": [
+    339084951
+   ],
+   "cls": "trunk",
+   "at": [
+    120.332306,
+    16.049691
+   ],
+   "lengthM": 42,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Lucao Bridge 2",
+   "road": "Lucao Road",
+   "wayIds": [
+    339099920
+   ],
+   "cls": "trunk",
+   "at": [
+    120.318064,
+    16.018068
+   ],
+   "lengthM": 21,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Curambeng Bridge",
+   "road": "Highway 55",
+   "wayIds": [
+    339100177
+   ],
+   "cls": "trunk",
+   "at": [
+    120.281369,
+    16.014925
+   ],
+   "lengthM": 13,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    434818664
+   ],
+   "cls": "path",
+   "at": [
+    120.332747,
+    16.037446
+   ],
+   "lengthM": 17,
+   "passesOver": true,
+   "crosses": [
+    108849748
+   ],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    434835125
+   ],
+   "cls": "residential",
+   "at": [
+    120.307651,
+    16.047983
+   ],
+   "lengthM": 54,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    434839071
+   ],
+   "cls": "tertiary",
+   "at": [
+    120.300118,
+    16.054607
+   ],
+   "lengthM": 28,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    434912303
+   ],
+   "cls": "path",
+   "at": [
+    120.326196,
+    16.031746
+   ],
+   "lengthM": 50,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "road": "Don Proceso Bautista Road",
+   "wayIds": [
+    434915447
+   ],
+   "cls": "residential",
+   "at": [
+    120.325118,
+    16.015686
+   ],
+   "lengthM": 10,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    434940176
+   ],
+   "cls": "path",
+   "at": [
+    120.315081,
+    16.03007
+   ],
+   "lengthM": 34,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    434942130
+   ],
+   "cls": "residential",
+   "at": [
+    120.388114,
+    16.002222
+   ],
+   "lengthM": 24,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    434946207
+   ],
+   "cls": "tertiary",
+   "at": [
+    120.309534,
+    16.034955
+   ],
+   "lengthM": 16,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    437697291
+   ],
+   "cls": "path",
+   "at": [
+    120.326639,
+    16.031482
+   ],
+   "lengthM": 21,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    437850906
+   ],
+   "cls": "tertiary",
+   "at": [
+    120.302298,
+    16.024392
+   ],
+   "lengthM": 39,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    520560491
+   ],
+   "cls": "path",
+   "at": [
+    120.356574,
+    16.008754
+   ],
+   "lengthM": 12,
+   "passesOver": true,
+   "crosses": [
+    43324525
+   ],
+   "overWater": false
+  },
+  {
+   "road": "Blanquera Street",
+   "wayIds": [
+    538296553
+   ],
+   "cls": "residential",
+   "at": [
+    120.390516,
+    16.115757
+   ],
+   "lengthM": 16,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    539017395
+   ],
+   "cls": "residential",
+   "at": [
+    120.389256,
+    16.092419
+   ],
+   "lengthM": 28,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "road": "Al Fernandez Road",
+   "wayIds": [
+    556349543
+   ],
+   "cls": "residential",
+   "at": [
+    120.344493,
+    16.036362
+   ],
+   "lengthM": 15,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    729879855
+   ],
+   "cls": "service",
+   "at": [
+    120.375582,
+    16.110989
+   ],
+   "lengthM": 40,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "road": "Rizal Street",
+   "wayIds": [
+    834940331
+   ],
+   "cls": "residential",
+   "at": [
+    120.339483,
+    16.041534
+   ],
+   "lengthM": 11,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    835188206
+   ],
+   "cls": "tertiary",
+   "at": [
+    120.276331,
+    16.035932
+   ],
+   "lengthM": 23,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    837775031
+   ],
+   "cls": "residential",
+   "at": [
+    120.321823,
+    16.015885
+   ],
+   "lengthM": 8,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "road": "Canaoalan Road",
+   "wayIds": [
+    838433810
+   ],
+   "cls": "tertiary",
+   "at": [
+    120.279777,
+    16.023647
+   ],
+   "lengthM": 61,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    841307798
+   ],
+   "cls": "residential",
+   "at": [
+    120.373891,
+    16.035863
+   ],
+   "lengthM": 34,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "road": "Canaoalan-Calmay Diversion Road",
+   "wayIds": [
+    847393823
+   ],
+   "cls": "trunk",
+   "at": [
+    120.274951,
+    16.023924
+   ],
+   "lengthM": 43,
+   "passesOver": true,
+   "crosses": [
+    1041665634
+   ],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    954843856
+   ],
+   "cls": "residential",
+   "at": [
+    120.362068,
+    16.05493
+   ],
+   "lengthM": 8,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Ramos Bridge",
+   "road": "De Venecia Avenue",
+   "wayIds": [
+    966111611
+   ],
+   "cls": "trunk",
+   "at": [
+    120.345618,
+    16.020945
+   ],
+   "lengthM": 113,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Gabon Bridge",
+   "road": "Calasiao Old Road",
+   "wayIds": [
+    966111612
+   ],
+   "cls": "secondary",
+   "at": [
+    120.368115,
+    16.016124
+   ],
+   "lengthM": 69,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Villamil Bridge № 1",
+   "road": "Malasiqui-Calasiao Road",
+   "wayIds": [
+    966111613
+   ],
+   "cls": "primary",
+   "at": [
+    120.358393,
+    16.006848
+   ],
+   "lengthM": 117,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    979658795
+   ],
+   "cls": "path",
+   "at": [
+    120.359051,
+    16.021344
+   ],
+   "lengthM": 17,
+   "passesOver": true,
+   "crosses": [
+    47094133
+   ],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1013080149
+   ],
+   "cls": "path",
+   "at": [
+    120.322813,
+    16.047064
+   ],
+   "lengthM": 6,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    1013080150
+   ],
+   "cls": "path",
+   "at": [
+    120.317929,
+    16.042245
+   ],
+   "lengthM": 11,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    1052337147
+   ],
+   "cls": "path",
+   "at": [
+    120.375658,
+    16.102861
+   ],
+   "lengthM": 5,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1057463881
+   ],
+   "cls": "path",
+   "at": [
+    120.374519,
+    16.095332
+   ],
+   "lengthM": 8,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1057463883
+   ],
+   "cls": "path",
+   "at": [
+    120.374463,
+    16.09513
+   ],
+   "lengthM": 11,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1057463884
+   ],
+   "cls": "path",
+   "at": [
+    120.374411,
+    16.095004
+   ],
+   "lengthM": 8,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1057463888
+   ],
+   "cls": "path",
+   "at": [
+    120.374752,
+    16.095073
+   ],
+   "lengthM": 7,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Quintos Bridge",
+   "wayIds": [
+    1058275956
+   ],
+   "cls": "path",
+   "at": [
+    120.340753,
+    16.045057
+   ],
+   "lengthM": 103,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    1098610693
+   ],
+   "cls": "path",
+   "at": [
+    120.317302,
+    16.016593
+   ],
+   "lengthM": 9,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "name": "Villamil Bridge № 2",
+   "road": "Malasiqui-Calasiao Road",
+   "wayIds": [
+    1148005611
+   ],
+   "cls": "primary",
+   "at": [
+    120.358153,
+    16.007652
+   ],
+   "lengthM": 15,
+   "passesOver": true,
+   "crosses": [
+    43324525
+   ],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1202233543
+   ],
+   "cls": "path",
+   "at": [
+    120.325506,
+    16.031462
+   ],
+   "lengthM": 14,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "wayIds": [
+    1202233551
+   ],
+   "cls": "path",
+   "at": [
+    120.325401,
+    16.031642
+   ],
+   "lengthM": 3,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": true
+  },
+  {
+   "name": "Villamil Bridge № 2",
+   "road": "Malasiqui-Calasiao Road",
+   "wayIds": [
+    1353931584
+   ],
+   "cls": "primary",
+   "at": [
+    120.358077,
+    16.007628
+   ],
+   "lengthM": 15,
+   "passesOver": true,
+   "crosses": [
+    43324525
+   ],
+   "overWater": false
+  },
+  {
+   "name": "Villamil Bridge № 1",
+   "road": "Malasiqui-Calasiao Road",
+   "wayIds": [
+    1353931587
+   ],
+   "cls": "primary",
+   "at": [
+    120.358315,
+    16.006829
+   ],
+   "lengthM": 117,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1371999635
+   ],
+   "cls": "residential",
+   "at": [
+    120.386011,
+    16.024732
+   ],
+   "lengthM": 20,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1434241269
+   ],
+   "cls": "residential",
+   "at": [
+    120.359022,
+    16.006735
+   ],
+   "lengthM": 14,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1485070143
+   ],
+   "cls": "service",
+   "at": [
+    120.377242,
+    16.017569
+   ],
+   "lengthM": 13,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1485070150
+   ],
+   "cls": "residential",
+   "at": [
+    120.359775,
+    16.053834
+   ],
+   "lengthM": 6,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "road": "Dagupan-Mangaldan-Calasiao Circumferential Road",
+   "wayIds": [
+    1485070157
+   ],
+   "cls": "primary",
+   "at": [
+    120.384545,
+    16.025128
+   ],
+   "lengthM": 19,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "road": "Dagupan-Mangaldan-Calasiao Circumferential Road",
+   "wayIds": [
+    1485070159
+   ],
+   "cls": "primary",
+   "at": [
+    120.384455,
+    16.02514
+   ],
+   "lengthM": 14,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1496838937
+   ],
+   "cls": "residential",
+   "at": [
+    120.3847,
+    16.051815
+   ],
+   "lengthM": 6,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1498367580
+   ],
+   "cls": "path",
+   "at": [
+    120.391202,
+    16.017882
+   ],
+   "lengthM": 9,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  },
+  {
+   "wayIds": [
+    1525812524
+   ],
+   "cls": "residential",
+   "at": [
+    120.378084,
+    16.046248
+   ],
+   "lengthM": 29,
+   "passesOver": false,
+   "crosses": [],
+   "overWater": false
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "dagupan",
+  "name": "Dagupan City",
+  "province": "pangasinan",
+  "osmRelation": 13001749,
+  "zoom": 14,
+  "tiles": { "minX": 13666, "maxX": 13670, "minY": 7448, "maxY": 7453 },
+  "requiredBridges": ["Magsaysay Bridge", "Quintos Bridge", "Dawel Bridge", "Tanap Bridge", "Tambac Bridge", "Pantal Bridge № 1"],
+  "minRoads": 2000,
+  "minWaterPolygons": 80
+}

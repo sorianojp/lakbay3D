@@ -7,7 +7,10 @@
   "scripts": {
     "dev": "vite --port 5173",
     "build": "tsc && vite build",
-    "preview": "vite preview --port 4173"
+    "preview": "vite preview --port 4173",
+    "city:fetch": "node pipeline/fetch.mjs pangasinan/dagupan",
+    "city:bake": "node pipeline/bake.mjs pangasinan/dagupan",
+    "test": "node --test pipeline/lib/lib.test.mjs"
   },
   "dependencies": {
     "@mapbox/vector-tile": "^2.0.3",
@@ -20,6 +23,7 @@
     "@types/pbf": "^3.0.5",
     "@types/three": "^0.174.0",
     "@types/ws": "^8.18.2",
+    "polygon-clipping": "^0.15.7",
     "typescript": "^5.7.3",
     "vite": "^6.2.0"
   }

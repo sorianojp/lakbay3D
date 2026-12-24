@@ -2,6 +2,8 @@ import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import { EXPLORER_CONFIG } from '../config';
 import { LocalProjection } from '../geo/projection';
+import { BAKED_CITIES } from '../regions/pangasinan/registry';
+import { BakedCityTiles, applyBakedTile } from './BakedCityTiles';
 
 export interface ParsedPolygon {
   rings: Array<Array<{ x: number; z: number }>>;
@@ -68,11 +70,30 @@ export interface ParsedTileData {
 
 const OPENFREEMAP_TILEJSON = EXPLORER_CONFIG.endpoints.openFreeMapTileJson;
 
+function emptyTile(z: number, x: number, y: number): ParsedTileData {
+  return {
+    key: `${z}/${x}/${y}`,
+    z,
+    x,
+    y,
+    buildings: [],
+    roads: [],
+    roadNames: [],
+    water: [],
+    waterways: [],
+    parks: [],
+    landuseZones: [],
+    pois: [],
+    places: [],
+  };
+}
+
 export class TileFetcher {
   private tileUrlTemplate: string | null = null;
   private initPromise: Promise<void> | null = null;
   private rawCache = new Map<string, ArrayBuffer>();
   private inFlight = new Map<string, Promise<ArrayBuffer | null>>();
+  private readonly baked = new BakedCityTiles(BAKED_CITIES);
 
   public async ensureInitialized(): Promise<void> {
     if (this.tileUrlTemplate) return;
@@ -103,8 +124,9 @@ export class TileFetcher {
     y: number,
     projection: LocalProjection
   ): Promise<ParsedTileData | null> {
-    await this.ensureInitialized();
     const key = `${z}/${x}/${y}`;
+    const bakedPromise = this.baked.get(key);
+    await this.ensureInitialized();
 
     let buf = this.rawCache.get(key) ?? null;
     if (!buf) {
@@ -124,8 +146,12 @@ export class TileFetcher {
       }
     }
 
-    if (!buf || buf.byteLength === 0) return null;
-    return this.parseMvt(buf, z, x, y, projection);
+    const baked = await bakedPromise;
+    const hasLive = buf !== null && buf.byteLength > 0;
+    if (!hasLive && !baked) return null;
+    const data = hasLive ? this.parseMvt(buf!, z, x, y, projection) : emptyTile(z, x, y);
+    if (baked) applyBakedTile(data, baked, projection);
+    return data;
   }
 
   private async downloadTile(z: number, x: number, y: number): Promise<ArrayBuffer | null> {
@@ -151,21 +177,7 @@ export class TileFetcher {
     projection: LocalProjection
   ): ParsedTileData {
     const tile = new VectorTile(new Pbf(new Uint8Array(buffer)));
-    const data: ParsedTileData = {
-      key: `${z}/${x}/${y}`,
-      z,
-      x,
-      y,
-      buildings: [],
-      roads: [],
-      roadNames: [],
-      water: [],
-      waterways: [],
-      parks: [],
-      landuseZones: [],
-      pois: [],
-      places: [],
-    };
+    const data = emptyTile(z, x, y);
 
     const toLocal = (px: number, py: number, extent: number) =>
       projection.tilePointToLocal(x, y, z, px, py, extent);

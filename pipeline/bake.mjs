@@ -1,0 +1,74 @@
+/** Turn a city snapshot into app tiles: node pipeline/bake.mjs pangasinan/dagupan */
+import fs from 'node:fs/promises';
+import { boundsOverlap, clipPolygon, tileBounds } from './lib/geo.mjs';
+import { checkOverrides, normalizeRoads, normalizeWater, outsideWater, roadsForTile, solveBridges } from './lib/normalize.mjs';
+
+const FORMAT = 1;
+const BUFFER_M = 60;
+const cityPath = process.argv[2] ?? 'pangasinan/dagupan';
+const dir = new URL(`../data/${cityPath}/`, import.meta.url);
+const read = async (f) => JSON.parse(await fs.readFile(new URL(f, dir), 'utf8'));
+const [city, overrides, rawRoads, rawWater] = await Promise.all(
+  ['city.json', 'overrides/roads.json', 'raw/roads.json', 'raw/water.json'].map(read)
+);
+const { zoom, tiles } = city;
+const top = tileBounds(zoom, tiles.minX, tiles.minY).north;
+const refLat = (top + tileBounds(zoom, tiles.minX, tiles.maxY).south) / 2;
+
+const roads = normalizeRoads(rawRoads.elements, overrides);
+const water = normalizeWater(rawWater.elements);
+const bridges = solveBridges(roads, water.bridgeAreas, water.polygons, refLat);
+const streams = water.lines.flatMap((l) => outsideWater(l, water.polygons, refLat).map((points) => ({ ...l, points })));
+
+const problems = checkOverrides(overrides, new Set(roads.map((r) => r.id)));
+if (roads.length < city.minRoads) problems.push(`only ${roads.length} roads, expected at least ${city.minRoads}`);
+if (water.polygons.length < city.minWaterPolygons) problems.push(`only ${water.polygons.length} water polygons, expected at least ${city.minWaterPolygons}`);
+for (const name of city.requiredBridges) if (!bridges.some((b) => b.name === name)) problems.push(`missing bridge: ${name}`);
+for (const r of roads) if (r.points.length < 2 || r.points.flat().some((v) => !Number.isFinite(v))) problems.push(`road ${r.id}: bad geometry`);
+if (problems.length > 0) {
+  console.error(`Nothing written. Fix these first:\n- ${problems.join('\n- ')}`);
+  process.exit(1);
+}
+
+const q = (points) => points.flatMap(([lng, lat]) => [Math.round(lng * 1e6), Math.round(lat * 1e6)]);
+const packRoad = (r) => ({
+  id: r.id, class: r.cls, points: q(r.points), width: r.width, widthSource: r.widthSource, lanes: r.lanes,
+  name: r.name, ref: r.ref, surface: r.surface, oneway: r.oneway || undefined, ramp: r.link || undefined,
+  tunnel: r.tunnel || undefined,
+  bridge: r.group ? (r.group.passesOver ? 'flyover' : 'low') : undefined,
+  layer: r.group?.passesOver ? Math.max(1, r.layer) : undefined,
+});
+
+const outDir = new URL(`../public/cities/${city.id}/`, import.meta.url);
+await fs.rm(outDir, { recursive: true, force: true });
+await fs.mkdir(new URL('tiles/', outDir), { recursive: true });
+let bytes = 0;
+const keys = [];
+for (let x = tiles.minX; x <= tiles.maxX; x++) {
+  for (let y = tiles.minY; y <= tiles.maxY; y++) {
+    const b = tileBounds(zoom, x, y);
+    const tile = {
+      roads: roadsForTile(roads, b, BUFFER_M).map(packRoad),
+      water: water.polygons.filter((p) => boundsOverlap(p.bounds, b)).flatMap((p) =>
+        clipPolygon(p.rings, b).map((rings) => ({ kind: p.kind, name: p.name, rings: rings.map(q) }))
+      ),
+      waterways: streams.filter((s) => s.points.some(([lng, lat]) => lng >= b.west && lng < b.east && lat >= b.south && lat < b.north))
+        .map((s) => ({ kind: s.kind, name: s.name, points: q(s.points) })),
+    };
+    const json = JSON.stringify(tile);
+    bytes += json.length;
+    keys.push(`${zoom}/${x}/${y}`);
+    await fs.writeFile(new URL(`tiles/${zoom}-${x}-${y}.json`, outDir), json);
+  }
+}
+
+const count = (list, f) => list.reduce((m, r) => ({ ...m, [f(r)]: (m[f(r)] ?? 0) + 1 }), {});
+await fs.writeFile(new URL('manifest.json', outDir), JSON.stringify({
+  format: FORMAT, id: city.id, name: city.name, snapshot: rawRoads.osm3s.timestamp_osm_base,
+  attribution: '© OpenStreetMap contributors (ODbL)', tiles: keys, bridges,
+}, null, 1));
+
+console.log(`${keys.length} tiles, ${(bytes / 1e6).toFixed(2)} MB, snapshot ${rawRoads.osm3s.timestamp_osm_base}`);
+console.log('roads', roads.length, count(roads, (r) => r.cls), 'width source', count(roads, (r) => r.widthSource));
+console.log(`water ${water.polygons.length} polygons (${water.openRings} unclosed rings skipped), ${streams.length} stream pieces`);
+console.log(`bridges ${bridges.length}, passing over roads: ${bridges.filter((b) => b.passesOver).map((b) => `${b.name ?? b.road ?? b.cls} ${b.lengthM}m x${b.crosses} @${b.at}`).join('; ') || 'none'}`);

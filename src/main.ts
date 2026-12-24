@@ -88,7 +88,8 @@ async function bootstrap(): Promise<void> {
 
   let solarHour: number = EXPLORER_CONFIG.solar.defaultLocalHour;
   try {
-    const saved = Number(localStorage.getItem(SOLAR_HOUR_STORAGE_KEY));
+    const raw = localStorage.getItem(SOLAR_HOUR_STORAGE_KEY);
+    const saved = raw === null ? NaN : Number(raw);
     if (Number.isFinite(saved) && saved >= 0 && saved < 24) {
       solarHour = saved;
     }

@@ -8,6 +8,10 @@
 - **Build / typecheck:** `npm run build` (`tsc && vite build`)
 
 ## Architecture Map
+- **City Data Pipeline** (plain Node, no TypeScript)
+  - `npm run city:fetch` saves an OSM snapshot to `data/pangasinan/dagupan/raw/` (gitignored). `npm run city:bake` validates it and writes `public/cities/dagupan/` (committed). `npm test` covers the geometry helpers.
+  - `data/<province>/<city>/city.json` sets the tile range and required bridges; `overrides/roads.json` holds measured corrections by OSM way ID.
+  - `src/regions/pangasinan/registry.ts` lists baked cities; `src/world/BakedCityTiles.ts` swaps their roads, rivers and ponds into the live tile. Buildings, sea, parks and POIs still come from the live tile.
 - **Config & Geo**
   - `src/config.ts` — Central checklist of starting coordinates, 1:1 scale constants (`eyeHeightM = 1.7`, `floorHeightM = 3.2`, `laneWidthM = 3.5`, `footwayWidthM = 2.0`, `rebaseDistanceM = 3500`), free tile/API URLs, and optional API keys.
   - `src/geo/projection.ts` — Exact **WGS84 (`EPSG:4326`) ellipsoidal ECEF ↔ ENU local tangent plane** (`+X = East`, `+Y = Up`, `+Z = South`) + `parseCoordinateQuery()`.
@@ -29,7 +33,7 @@
   - `src/ui/HUD.ts`, `src/ui/Minimap.ts`, `src/audio/SoundFX.ts` — Direct coordinate + Nominatim search, solar time slider, responsive mobile/tablet layout + touch controls, pause/resume, `localStorage` persistence.
 
 ## Current State
-- Scoped to Pangasinan on 2026-12-24. Data still streams live; the baked per-city pipeline is planned, not built (see `memory/logs/2026-12-24-pangasinan-scope.md`).
+- Scoped to Pangasinan on 2026-12-24. Dagupan roads (including residential streets), rivers, ponds and bridge types come from baked tiles (see `memory/logs/2026-12-24-dagupan-pipeline.md`).
 - Self-contained portable project with in-repo `memory/` and `AGENTS.md` / `CLAUDE.md` (see `memory/logs/2026-12-24-initial-setup.md`).
 - Production build (`tsc && vite build`) passes cleanly with 0 errors.
 - Road junctions, tile borders and bridge landings were reworked on 2026-12-24 (see `memory/logs/2026-12-24-road-fixes.md`).

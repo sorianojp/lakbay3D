@@ -1,16 +1,20 @@
 # Known Issues & Future Improvements
 
 ## Active / Open
+- **Most Dagupan road widths are estimates:** no OSM road there has a width tag, so 325 widths come from lane counts and 4,488 from road class. Add measured widths to `data/pangasinan/dagupan/overrides/roads.json`.
+- **Water follows the noisy DEM:** terrain pokes through rivers and ponds in places. Needs explicit water levels.
+- **Missing fishponds:** ponds visible in the imagery north of Pantal Road are not mapped as water in OSM.
 - **Travel is not fenced:** search, teleport and joining players are limited to Pangasinan, but driving, walking or flying across the border still streams neighboring provinces.
 - **Dagupan DEM is noisy:** Terrarium samples range from -9 to 22 m across a flat delta city.
-- **Bridge height across tile borders:** deck height is decided per tile, so a long bridge or flyover can change height at a `z=14` border when only one tile sees its landing or the road beneath it (e.g. the 342 m Dagupan bridge near local `-470,-278`: 1.4 m vs 8.5 m). Fixing it needs road data from neighboring tiles.
+- **Bridge height across tile borders (live tiles only; fixed in baked Dagupan):** deck height is decided per tile, so a long bridge or flyover can change height at a `z=14` border when only one tile sees its landing or the road beneath it (e.g. the 342 m Dagupan bridge near local `-470,-278`: 1.4 m vs 8.5 m). Fixing it needs road data from neighboring tiles.
 - **Steep flyovers:** a flyover that crosses a road close to its landing climbs very steeply (some over 100% grade), because OSM leaves the approach embankment on the ground road.
 - **Dense junction clusters:** junctions a few meters apart (e.g. Baguio near local `333,-511`) can still show small gaps, overlapping asphalt and thin curb lines.
 - **Overpass public API rate limits:** The public `overpass-api.de` endpoint can occasionally throttle under rapid teleporting; `OverpassEnricher` falls back gracefully to MVT heights/widths, and a mirror list or optional self-hosted Overpass URL in `src/config.ts` can improve reliability.
-- **Main roads only (by design for now):** Only `motorway`, `trunk`, `primary`, `secondary`, and `tertiary` classes are rendered as drivable roads; minor residential streets and alleys (`minor`, `service`, `path`) are intentionally excluded for visual clarity and can be re-enabled later.
+- **Main roads only outside baked cities:** Only `motorway`, `trunk`, `primary`, `secondary`, and `tertiary` classes are rendered as drivable roads; minor residential streets and alleys (`minor`, `service`, `path`) are intentionally excluded for visual clarity and can be re-enabled later.
 - **Vite bundle size warning:** `dist/assets/index-*.js` is ~730 KB (~203 KB gzip) because Three.js is bundled in a single chunk; adding `manualChunks` in `vite.config.ts` can split `three` into a separate vendor chunk.
 
 ## Resolved
+- **2026-12-24:** First-time visitors no longer start at midnight (a missing saved hour was read as 0).
 - **2026-12-24:** Fixed unconnected junctions at shared OSM vertices, roads drawn twice along tile borders, bridges floating 8.5 m above their approach roads, and bridge paint sinking into sloped decks.
 - **2026-12-21:** Fixed horizon ground skirt (`skirtMesh`) rising through streets when flying above `45 m` in Drone Mode (anchored to `groundY - 42`).
 - **2026-12-21:** Fixed `#solar-slider` focus outline overlapping `#solar-readout`.

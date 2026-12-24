@@ -45,6 +45,7 @@ export const MAIN_ROAD_CLASSES = new Set([
   'primary',
   'secondary',
   'tertiary',
+  'residential', // Baked city tiles only: live tiles call these 'minor' and leave them out
 ]);
 
 export interface MainRoadSegment {
@@ -97,6 +98,7 @@ const ROAD_STYLES: Record<string, RoadStyle> = {
   primary: { width: 10.5, sidewalkWidth: EXPLORER_CONFIG.scale.footwayWidthM, y: 0.266, tint: 0xa8b0bd, centerStyle: 'double_yellow', multiLane: true, hasSidewalk: true, hasLamps: true, hasCrosswalk: true, hasTrafficLight: true },
   secondary: { width: 7.0, sidewalkWidth: EXPLORER_CONFIG.scale.footwayWidthM, y: 0.258, tint: 0xb0b8c4, centerStyle: 'dashed_white', multiLane: false, hasSidewalk: true, hasLamps: true, hasCrosswalk: true, hasTrafficLight: true },
   tertiary: { width: 7.0, sidewalkWidth: 1.8, y: 0.250, tint: 0xb7bfcb, centerStyle: 'dashed_white', multiLane: false, hasSidewalk: true, hasLamps: true, hasCrosswalk: true, hasTrafficLight: false },
+  residential: { width: 5.4, sidewalkWidth: 0, y: 0.242, tint: 0xc0c7d1, centerStyle: 'none', multiLane: false, hasSidewalk: false, hasLamps: true, hasCrosswalk: false, hasTrafficLight: false },
   minor: { width: 5.4, sidewalkWidth: 1.5, y: 0.22, tint: 0xc0c7d1, centerStyle: 'none', multiLane: false, hasSidewalk: true, hasLamps: true, hasCrosswalk: false, hasTrafficLight: false },
   service: { width: 3.6, sidewalkWidth: 0, y: 0.19, tint: 0xc8ced8, centerStyle: 'none', multiLane: false, hasSidewalk: false, hasLamps: false, hasCrosswalk: false, hasTrafficLight: false },
   track: { width: 2.6, sidewalkWidth: 0, y: 0.17, tint: 0xd8cdb8, centerStyle: 'none', multiLane: false, hasSidewalk: false, hasLamps: false, hasCrosswalk: false, hasTrafficLight: false },
@@ -557,6 +559,8 @@ interface PreparedMainRoad {
   isSkyway: boolean;
   isBridge: boolean;
   isTunnel: boolean;
+  /** Bridge type already decided by the city pipeline from the whole road network */
+  bakedBridge?: 'low' | 'flyover';
   baseLift: number;
   width: number;
   halfW: number;
@@ -715,9 +719,10 @@ function computeDeckLifts(prepared: PreparedMainRoad[], landings: Landing[], til
     let isClipped = false;
     for (const road of group) {
       groupLen += road.totalLen;
-      isClipped ||= [0, 1].some((e) => !tileOwnsPoint(endPoint(road, e).x, endPoint(road, e).z, tileFrac));
+      // Baked tiles always carry the whole bridge, so both sides of a tile border agree on its height
+      isClipped ||= !road.bakedBridge && [0, 1].some((e) => !tileOwnsPoint(endPoint(road, e).x, endPoint(road, e).z, tileFrac));
       // Roads met right at a landing share that junction; they do not pass underneath
-      const ds = crossingDistances(road, others).filter((d) =>
+      const ds = road.bakedBridge === 'low' ? [] : crossingDistances(road, others).filter((d) =>
         (landingEnds.get(road) ?? []).every((e) => Math.abs(d - e) > Math.min(12, road.totalLen * 0.3))
       );
       crossings.set(road, ds);
@@ -889,7 +894,8 @@ function prepareMainRoads(
 
     // Look up matching live Overpass OSM width / lanes / bridge / layer tag near road midpoint
     let matchedRoadTag = undefined;
-    if (overpass && overpass.roads.length > 0 && road.points.length > 0) {
+    const isBaked = road.props['baked'] === true;
+    if (!isBaked && overpass && overpass.roads.length > 0 && road.points.length > 0) {
       const midPt = road.points[Math.floor(road.points.length * 0.5)];
       let bestD2 = 18 * 18;
       for (let oi = 0; oi < overpass.roads.length; oi++) {
@@ -927,7 +933,9 @@ function prepareMainRoads(
     // 1:1 Real-world carriageway width:
     //   (1) Exact OSM `width` tag -> (2) `lanes * 3.5m` -> (3) Realistic class/one-way default
     let width: number;
-    if (matchedRoadTag?.width && matchedRoadTag.width >= 3.0 && matchedRoadTag.width <= 32) {
+    if (isBaked) {
+      width = Number(road.props['width']);
+    } else if (matchedRoadTag?.width && matchedRoadTag.width >= 3.0 && matchedRoadTag.width <= 32) {
       width = matchedRoadTag.width;
     } else if (matchedRoadTag?.lanes && matchedRoadTag.lanes >= 1) {
       width = Math.max(4.2, Math.min(28, matchedRoadTag.lanes * EXPLORER_CONFIG.scale.laneWidthM));
@@ -960,6 +968,7 @@ function prepareMainRoads(
       isSkyway,
       isBridge,
       isTunnel,
+      bakedBridge: road.props['bridge'] as PreparedMainRoad['bakedBridge'],
       baseLift,
       width,
       halfW,
@@ -1101,6 +1110,33 @@ function collectDrivableRoadSegments(preparedRoads: PreparedMainRoad[]): MainRoa
   return segs;
 }
 
+const SEG_CELL_M = 32;
+/** Largest distance beyond a segment's own bounds that any lookup below may search */
+const SEG_PAD_M = 28;
+const segGrids = new WeakMap<readonly RoadClearanceSeg[], Map<string, RoadClearanceSeg[]>>();
+
+/** Road segments whose bounds, padded by SEG_PAD_M, may contain (x, z), in their original order */
+function segsNear<T extends RoadClearanceSeg>(segs: readonly T[], x: number, z: number): readonly T[] {
+  let grid = segGrids.get(segs);
+  if (!grid) {
+    grid = new Map();
+    for (const s of segs) {
+      const x1 = Math.floor((s.maxX + SEG_PAD_M) / SEG_CELL_M);
+      const z1 = Math.floor((s.maxZ + SEG_PAD_M) / SEG_CELL_M);
+      for (let cx = Math.floor((s.minX - SEG_PAD_M) / SEG_CELL_M); cx <= x1; cx++) {
+        for (let cz = Math.floor((s.minZ - SEG_PAD_M) / SEG_CELL_M); cz <= z1; cz++) {
+          const key = `${cx},${cz}`;
+          const cell = grid.get(key);
+          if (cell) cell.push(s);
+          else grid.set(key, [s]);
+        }
+      }
+    }
+    segGrids.set(segs, grid);
+  }
+  return (grid.get(`${Math.floor(x / SEG_CELL_M)},${Math.floor(z / SEG_CELL_M)}`) ?? []) as T[];
+}
+
 /** Detect if a real crossing intersection (angle > 26 deg) exists at (x, z) on the same vertical level */
 function hasCrossingRoadAt(
   x: number,
@@ -1113,8 +1149,7 @@ function hasCrossingRoadAt(
   radius = 12
 ): boolean {
   const r2 = radius * radius;
-  for (let i = 0; i < roadSegs.length; i++) {
-    const s = roadSegs[i];
+  for (const s of segsNear(roadSegs, x, z)) {
     if (s.roadId === excludeRoadId) continue;
     if (Math.abs(s.deckLift - myDeckLift) > 3.2) continue;
     if (x < s.minX - radius || x > s.maxX + radius || z < s.minZ - radius || z > s.maxZ + radius) {
@@ -1142,8 +1177,7 @@ function isPointOnLowerRoad(
   roadSegs: MainRoadSegment[],
   extraPad = 1.6
 ): boolean {
-  for (let i = 0; i < roadSegs.length; i++) {
-    const s = roadSegs[i];
+  for (const s of segsNear(roadSegs, x, z)) {
     if (s.deckLift >= myDeckLift - 2.0) continue;
     if (x < s.minX - extraPad || x > s.maxX + extraPad || z < s.minZ - extraPad || z > s.maxZ + extraPad) {
       continue;
@@ -1164,8 +1198,7 @@ function isPointOnOtherRoad(
   roadSegs: MainRoadSegment[],
   extraPad = 0.75
 ): boolean {
-  for (let i = 0; i < roadSegs.length; i++) {
-    const s = roadSegs[i];
+  for (const s of segsNear(roadSegs, x, z)) {
     if (s.roadId === excludeRoadId) continue;
     if (Math.abs(s.deckLift - myDeckLift) > 3.5) continue;
     if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
@@ -1240,8 +1273,7 @@ function isPointOnDrivableRoad(
   roadSegs: RoadClearanceSeg[],
   extraPad = 0.2
 ): boolean {
-  for (let i = 0; i < roadSegs.length; i++) {
-    const s = roadSegs[i];
+  for (const s of segsNear(roadSegs, x, z)) {
     if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
     const { distSq } = closestPointOnSegment(x, z, s.ax, s.az, s.bx, s.bz);
     const r = s.halfW + extraPad;
@@ -1283,6 +1315,9 @@ export function buildTileMesh(
   };
   const { roads: preparedRoads, graph: solvedGraph } = prepareMainRoads(data.roads, getY, overpass, tileFrac);
   const roadClearanceSegs = collectDrivableRoadSegments(preparedRoads);
+  // Residential widths are mostly estimates, so mapped buildings keep their real position beside those streets
+  const residentialIds = new Set(preparedRoads.filter((r) => r.cls === 'residential').map((r) => r.roadId));
+  const buildingPushSegs = roadClearanceSegs.filter((s) => !residentialIds.has(s.roadId));
 
   // 1. REAL 1:1 Elevation 3D Terrain Mesh draped with Real Satellite World Imagery + Roadbed Carving!
   const terrainGeo = buildTerrainPatch(
@@ -1357,6 +1392,7 @@ export function buildTileMesh(
     data.pois,
     data.landuseZones,
     roadClearanceSegs,
+    buildingPushSegs,
     colliders,
     footprints,
     getY,
@@ -1864,8 +1900,7 @@ function buildTerrainPatch(
 
     // Gently depress terrain right underneath ground-level main roads to form a crisp roadbed cut
     let nearRoad = false;
-    for (let r = 0; r < groundRoads.length; r++) {
-      const s = groundRoads[r];
+    for (const s of segsNear(groundRoads, vx, vz)) {
       if (vx < s.minX - 10 || vx > s.maxX + 10 || vz < s.minZ - 10 || vz > s.maxZ + 10) continue;
       const { distSq } = closestPointOnSegment(vx, vz, s.ax, s.az, s.bx, s.bz);
       const carveR = s.halfW + 12;
@@ -2484,8 +2519,7 @@ function resolveBuildingClearOfRoads(
         const px = a.x + (b.x - a.x) * f;
         const pz = a.z + (b.z - a.z) * f;
 
-        for (let sIdx = 0; sIdx < roadSegs.length; sIdx++) {
-          const s = roadSegs[sIdx];
+        for (const s of segsNear(roadSegs, px, pz)) {
           if (px < s.minX || px > s.maxX || pz < s.minZ || pz > s.maxZ) continue;
           const { cx: rx, cz: rz, distSq } = closestPointOnSegment(px, pz, s.ax, s.az, s.bx, s.bz);
           const minClear = s.halfW + 0.85;
@@ -2554,6 +2588,7 @@ function buildRealisticBuildings(
   pois: ParsedPOI[],
   zones: ParsedLanduseZone[],
   roadClearanceSegs: MainRoadSegment[],
+  buildingPushSegs: MainRoadSegment[],
   colliders: BuildingCollider[],
   footprints: BuildingFootprint[],
   getY: (x: number, z: number) => number,
@@ -2648,7 +2683,7 @@ function buildRealisticBuildings(
     if (minHeight > 6 && rawArea < 400) continue;
 
     // Rigidly move building clear of adjacent Main Roads (or skip if wedged inside a road/bridge ramp!)
-    const resolvedOuter = resolveBuildingClearOfRoads(rawOuter, rawCx, rawCz, roadClearanceSegs);
+    const resolvedOuter = resolveBuildingClearOfRoads(rawOuter, rawCx, rawCz, buildingPushSegs);
     if (!resolvedOuter) continue;
     let outer = resolvedOuter;
     // Apply subtle deterministic radial inset whenever buildings overlap or have minHeight -> ZERO Z-fighting!
@@ -3207,8 +3242,7 @@ function clampSidewalkOuterPoint(
   const hitsObstacle = (px: number, pz: number): boolean => {
     if (isInsideAnyBuilding(px, pz, footprints, 0.12)) return true;
     if (roadSegs && excludeRoadId >= 0) {
-      for (let i = 0; i < roadSegs.length; i++) {
-        const s = roadSegs[i];
+      for (const s of segsNear(roadSegs, px, pz)) {
         if (s.roadId === excludeRoadId || s.roadId === excludeRoadId2) continue;
         if (s.deckLift > 3.2) continue; // Ignore overhead Skyways when clamping ground sidewalks
         if (px < s.minX || px > s.maxX || pz < s.minZ || pz > s.maxZ) continue;

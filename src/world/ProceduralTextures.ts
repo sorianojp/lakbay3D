@@ -4,6 +4,7 @@ import { createTownMaterials } from './Facades';
 
 export interface FacadeMaterialSet {
   byKind: Record<BuildingKind, THREE.MeshStandardMaterial>;
+  brick: THREE.MeshStandardMaterial;
   flatRoof: THREE.MeshStandardMaterial;
   pitchedRoof: THREE.MeshStandardMaterial;
   road: THREE.MeshStandardMaterial;
@@ -947,6 +948,26 @@ function createWaterNormalTexture(): THREE.CanvasTexture {
   return finalizeTexture(c, 0.04, 0.04, false);
 }
 
+/** Running-bond brickwork, 1.92 m square, pale so the building's own color tints it */
+function createBrickTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const [canvas, ctx] = makeCanvas(size, size);
+  ctx.fillStyle = '#c9c4bb';
+  ctx.fillRect(0, 0, size, size);
+  const across = 8;
+  const rows = 24;
+  const w = size / across;
+  const h = size / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c <= across; c++) {
+      const v = Math.round(205 + hash2(r + 1, (c % across) + 5) * 50);
+      ctx.fillStyle = `rgb(${v},${v - 6},${v - 10})`;
+      ctx.fillRect((c - (r % 2) * 0.5) * w + 2, r * h + 2, w - 4, h - 4);
+    }
+  }
+  return finalizeTexture(canvas, 1 / 1.92, 1 / 1.92);
+}
+
 export function createWorldMaterials(): FacadeMaterialSet {
   const town = createTownMaterials();
   const byKind: Record<BuildingKind, THREE.MeshStandardMaterial> = {
@@ -961,6 +982,8 @@ export function createWorldMaterials(): FacadeMaterialSet {
     hospital: createHospitalMaterial(),
     industrial: createIndustrialMaterial(),
   };
+
+  const brick = new THREE.MeshStandardMaterial({ map: createBrickTexture(), vertexColors: true, roughness: 0.92, metalness: 0 });
 
   const flatRoof = new THREE.MeshStandardMaterial({
     map: createFlatRoofTexture(),
@@ -1063,6 +1086,7 @@ export function createWorldMaterials(): FacadeMaterialSet {
 
   return {
     byKind,
+    brick,
     flatRoof,
     pitchedRoof,
     road,

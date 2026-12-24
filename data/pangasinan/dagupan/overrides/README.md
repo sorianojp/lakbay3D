@@ -21,5 +21,5 @@ Allowed fields: `width` (carriageway, meters), `lanes`, `name`, `bridgeName`, `p
 }
 ```
 
-Allowed fields: `height` (meters, to the top of the roof), `floors`, `wallColor`, `name`, `source` and `note`.
+Allowed fields: `height` (meters, to the top of the roof), `floors`, `wallColor`, `class` (such as `commercial`), `roof` (such as `flat`), `model` (a hand-made model from `src/regions/pangasinan/dagupan/`), `name`, `source` and `note`.
 `source` is required and must be `surveyed` (measured on site) or `photo` (read from a photo).

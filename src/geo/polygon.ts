@@ -23,3 +23,12 @@ export function pointInPolygon(x: number, z: number, rings: LocalPoint[][]): boo
   }
   return inside;
 }
+
+/** Positive or negative depending on winding; outer rings from map data are negative */
+export function signedArea(ring: Array<{ x: number; z: number }>): number {
+  let area = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    area += (ring[j].x + ring[i].x) * (ring[j].z - ring[i].z);
+  }
+  return area * 0.5;
+}

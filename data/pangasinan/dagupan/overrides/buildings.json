@@ -1,1 +1,52 @@
-{}
+{
+  "9e01c1e5-a89d-4b6a-b91d-7ae96a570443": {
+    "floors": 3,
+    "wallColor": "#8a4038",
+    "source": "photo",
+    "note": "Sign reads Espino Bldg. 1980. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_30.jpg"
+  },
+  "2d16445d-f9f3-4043-857d-87f5e9241be1": {
+    "floors": 3,
+    "wallColor": "#bcc2cd",
+    "class": "commercial",
+    "roof": "flat",
+    "source": "photo",
+    "note": "Rounded corner building, J-A-A Money Changer in Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_28.jpg"
+  },
+  "c21985ee-3cfa-49fe-bbff-eeb5eb245efc": {
+    "floors": 4,
+    "wallColor": "#d2cfc5",
+    "source": "photo",
+    "note": "Sign reads JVF Building. Four floors in the photo; height from the highest satellite readings. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:8236Dagupan_City_Downtown_District_33.jpg",
+    "height": 11.3,
+    "class": "commercial"
+  },
+  "5c34875c-e2fc-40ac-be7f-55d0dd4b4623": {
+    "wallColor": "#b0735f",
+    "source": "photo",
+    "note": "Brick walls. Sloping roof heights come from the satellite grid; the front peak is estimated. Seen Oct 2013: https://commons.wikimedia.org/wiki/File:Dagupan_Cathedral.jpg",
+    "model": "dagupan-cathedral"
+  },
+  "c1c88fa2-9c39-4ae2-81e2-fc16c07686c9": {
+    "wallColor": "#ddd4b8",
+    "source": "photo",
+    "note": "Cream wall on the corner facing the Espino Building. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_31.jpg"
+  },
+  "f91ca253-9ebd-48e0-be2f-88845ffb0583": {
+    "wallColor": "#aaa69c",
+    "source": "photo",
+    "note": "Next to the Espino Building. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_31.jpg"
+  },
+  "e692da8f-6950-4fdc-9572-21d86badb9a6": {
+    "wallColor": "#55534f",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Dark concrete corner facing J-A-A. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_26.jpg"
+  },
+  "838ffa3a-1dff-4bab-98a7-1ae045ef966f": {
+    "wallColor": "#b8ab94",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Beige shop block next to J-A-A. Seen Nov 2019: https://commons.wikimedia.org/wiki/File:7272Dagupan_City_Proper_Pangasinan_28.jpg"
+  }
+}

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildCathedral } from '../regions/pangasinan/dagupan/cathedral';
 import { EXPLORER_CONFIG } from '../config';
 import { LocalProjection } from '../geo/projection';
 import { BuildingKind, classifyBuilding } from './BuildingClassifier';
 import { ProjectedOverpassData } from './OverpassEnricher';
 import { buildBankWalls, buildCutFace, buildLandMask, buildWaterSurface, findBankEdges } from './LevelWater';
-import { pointInPolygon } from '../geo/polygon';
+import { pointInPolygon, signedArea } from '../geo/polygon';
 import { RoofPatch, colorRoofsFromPhoto } from './RoofColors';
 import { CANOPY_HEIGHT, WallRole, pushCanopy, pushTownWalls, wallFrame } from './Facades';
 import { provinceEdges } from '../regions/pangasinan/clip';
@@ -1433,6 +1434,7 @@ export function buildTileMesh(
   // 4. Build Realistic Type-Aware 3D Buildings FIRST (nudged clear of roads & collecting footprints!)
   const {
     wallGeosByKind,
+    brickGeo,
     flatRoofGeo,
     pitchedRoofGeo,
     roofPatches,
@@ -1460,6 +1462,14 @@ export function buildTileMesh(
     mesh.receiveShadow = true;
     group.add(mesh);
     geometriesToDispose.push(geo);
+  }
+
+  if (brickGeo) {
+    const mesh = new THREE.Mesh(brickGeo, materials.brick);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    geometriesToDispose.push(brickGeo);
   }
 
   if (flatRoofGeo) {
@@ -1989,14 +1999,6 @@ function buildTerrainPatch(
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   return geo;
-}
-
-function signedArea(ring: Array<{ x: number; z: number }>): number {
-  let area = 0;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    area += (ring[j].x + ring[i].x) * (ring[j].z - ring[i].z);
-  }
-  return area * 0.5;
 }
 
 function ringsToShapes(rings: Array<Array<{ x: number; z: number }>>): THREE.Shape[] {
@@ -2658,6 +2660,7 @@ function buildRealisticBuildings(
   overpass: ProjectedOverpassData | null = null
 ): {
   wallGeosByKind: Record<BuildingKind, THREE.BufferGeometry | null>;
+  brickGeo: THREE.BufferGeometry | null;
   flatRoofGeo: THREE.BufferGeometry | null;
   pitchedRoofGeo: THREE.BufferGeometry | null;
   roofPatches: RoofPatch[];
@@ -2669,6 +2672,7 @@ function buildRealisticBuildings(
     buckets[kind] = createWallBucket();
   }
 
+  let brickGeo: THREE.BufferGeometry | null = null;
   const flatRoofGeos: THREE.BufferGeometry[] = [];
   const pitchedRoofGeos: THREE.BufferGeometry[] = [];
   // Which roof surface belongs to which footprint, so the aerial photo can color it later
@@ -2841,6 +2845,14 @@ function buildRealisticBuildings(
     const bucket = buckets[profile.kind];
     wallTint.setHex(profile.wallTint);
     roofColor.setHex(profile.roofColor);
+
+    if (b.props['model'] === 'dagupan-cathedral') {
+      const cathedral = buildCathedral(outer, groundY, bottomY, profile.wallTint, profile.roofColor);
+      brickGeo = cathedral.brick;
+      flatRoofGeos.push(cathedral.details, cathedral.roof);
+      roofOwners.set(cathedral.roof, { ring: rawOuter, base: profile.roofColor });
+      continue;
+    }
 
     // Check if tall skyscraper qualifies for a real Multi-Tier Architectural Setback!
     const isSteppedSkyscraper =
@@ -3193,7 +3205,7 @@ function buildRealisticBuildings(
     for (const g of pitchedRoofGeos) g.dispose();
   }
 
-  return { wallGeosByKind, flatRoofGeo, pitchedRoofGeo, roofPatches, beacons, waterTanks };
+  return { wallGeosByKind, brickGeo, flatRoofGeo, pitchedRoofGeo, roofPatches, beacons, waterTanks };
 }
 
 function prepareRoadPolyline(

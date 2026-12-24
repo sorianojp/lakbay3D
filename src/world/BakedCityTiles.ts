@@ -31,6 +31,10 @@ interface BakedBuilding {
   h: number;
   /** Height source: osm, derived from floors, satellite, estimated, measured on site, or read from a photo */
   s: 'o' | 'd' | 's' | 'e' | 'm' | 'p';
+  /** 1 when the class is confirmed, not guessed */
+  k?: 1;
+  /** Hand-made model to draw instead of the usual walls and roof */
+  l?: string;
   /** Confirmed wall color */
   w?: string;
   /** Overture building class, name, roof shape and minimum height */
@@ -129,7 +133,7 @@ export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projectio
       for (let i = 2; i < flat.length; i++) flat[i] += flat[i - 2];
       return toLocal(flat);
     })),
-    props: { baked: true, render_height: b.h, render_min_height: b.m ?? 0, class: b.c, name: b.n, roof: b.f, colour: b.w },
+    props: { baked: true, render_height: b.h, render_min_height: b.m ?? 0, class: b.c, name: b.n, roof: b.f, colour: b.w, confirmed: b.k === 1, model: b.l },
   }));
   data.roads = [];
   data.roadNames = [];

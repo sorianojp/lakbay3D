@@ -63,7 +63,8 @@ const packBuilding = (b) => {
   heightSources[source] = (heightSources[source] ?? 0) + 1;
   return {
     r: b.rings.map(qSteps), h: Math.round(height * 10) / 10, s: HEIGHT_SOURCE_CODES[source], w: fixed.wallColor,
-    c: b.class, n: fixed.name ?? b.name, f: b.roof, m: b.minHeight || undefined,
+    k: fixed.class ? 1 : undefined, l: fixed.model,
+    c: fixed.class ?? b.class, n: fixed.name ?? b.name, f: fixed.roof ?? b.roof, m: b.minHeight || undefined,
   };
 };
 // Each building belongs to exactly one tile: the one holding the middle of its bounds

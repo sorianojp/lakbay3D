@@ -62,3 +62,6 @@
 
 ## 2026-12-24 — Real Looks Come Only From Real Evidence
 - **Why:** The user wants buildings to match the real world 1:1. Roof colors are read live from the aerial photo. Confirmed facts go in `overrides/buildings.json` with a source. Google's 3D tiles are not used to build models, because its terms forbid extracting or storing that data.
+
+## 2026-12-24 — Match Buildings To Photos One By One
+- **Why:** Photos share map positions, so each building is matched by its sign, its corner and its outline. If two outlines could fit, it is left out. A confirmed class beats nearby map labels. Business signs are not copied, because the photos are years old.

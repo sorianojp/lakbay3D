@@ -93,9 +93,13 @@ export function classifyBuilding(
     }
   }
 
+  // A type confirmed for this building beats anything guessed from its surroundings
+  const isConfirmed = props['confirmed'] === true;
+  if (isConfirmed) matchedPoi = null;
+
   // 2. Check containing landuse zone
   let zoneClass = '';
-  for (let i = 0; i < zones.length; i++) {
+  for (let i = 0; !isConfirmed && i < zones.length; i++) {
     const z = zones[i];
     if (cx < z.minX || cx > z.maxX || cz < z.minZ || cz > z.maxZ) continue;
     if (pointInRing(cx, cz, z.ring)) {

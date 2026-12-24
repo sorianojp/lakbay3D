@@ -434,5 +434,718 @@
     "source": "photo",
     "note": "YMCA building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1435684054843076",
     "facade": "windows"
+  },
+  "6dfdb741-e518-4870-bad9-eec7ce8b1404": {
+    "wallColor": "#d9d2c4",
+    "shutterColor": "#4a3431",
+    "floors": 2,
+    "facade": "balcony",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Canteen with an upstairs balcony. Seen Jan 2026: https://www.mapillary.com/app/?pKey=874326525403187"
+  },
+  "7aa7b08a-1160-40ec-8a4b-3e21941381ec": {
+    "wallColor": "#dedbd2",
+    "floors": 5,
+    "facade": "ribbon",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Kawasaki dealer. Seen Jan 2026: https://www.mapillary.com/app/?pKey=25774065422249612"
+  },
+  "ee86f2ba-59bb-4492-9b39-4310dcb40b16": {
+    "wallColor": "#dcdbd6",
+    "accentColor": "#6e1f24",
+    "floors": 3,
+    "facade": "windows",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White building with a dark red canopy, salon and Cebuana. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1198009482490826"
+  },
+  "7a4acea2-16b4-4510-8d07-297a91bf6ba4": {
+    "wallColor": "#ece2b8",
+    "accentColor": "#e0b020",
+    "floors": 3,
+    "facade": "balcony",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Pandayan Bookshop building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=887920867554721"
+  },
+  "86abf2f3-c4d4-495c-ae64-4e6a09e3ba99": {
+    "wallColor": "#e6e1d3",
+    "facade": "windows",
+    "ground": "glass",
+    "class": "hotel",
+    "source": "photo",
+    "note": "Hotel Le Duc. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1355137329989744"
+  },
+  "96e3f1c8-fbbf-48fb-b13c-e4b70f00da31": {
+    "wallColor": "#bdb9b4",
+    "floors": 2,
+    "class": "house",
+    "source": "photo",
+    "note": "D'Artagnan's Place. Seen Jan 2026: https://www.mapillary.com/app/?pKey=924305113284167"
+  },
+  "1c86acd8-93ae-45b5-a854-0faab3a187f0": {
+    "wallColor": "#8e8f96",
+    "floors": 2,
+    "class": "house",
+    "source": "photo",
+    "note": "Grey house behind a wall. Seen Jan 2026: https://www.mapillary.com/app/?pKey=902795902446729"
+  },
+  "298def0d-9028-4aae-bb41-2dfa09f40080": {
+    "wallColor": "#d3a3a8",
+    "accentColor": "#5a4a44",
+    "floors": 3,
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Pink building with dark trim. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1221060319481770"
+  },
+  "1babea20-295b-4760-b42d-8219d2c9e93f": {
+    "wallColor": "#d5d2cc",
+    "floors": 3,
+    "class": "house",
+    "source": "photo",
+    "note": "White corner house. Seen Jan 2026: https://www.mapillary.com/app/?pKey=667598093041165"
+  },
+  "cd09ab37-69bf-4c84-8fc9-36040e750810": {
+    "wallColor": "#b8af9c",
+    "accentColor": "#3f5a46",
+    "floors": 3,
+    "facade": "windows",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Japan surplus shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1592908041954516"
+  },
+  "036cf99d-ee61-4be8-a0da-98b84704e46a": {
+    "wallColor": "#d8c8ac",
+    "floors": 1,
+    "class": "house",
+    "source": "photo",
+    "note": "Cream house with a red roof. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1292877579336834"
+  },
+  "085d4e83-1c6b-4dc4-89a1-3b492751e8a9": {
+    "wallColor": "#918a86",
+    "facade": "windows",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "ARB Corporate Center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=894415613217511"
+  },
+  "a3296e4e-92a7-436c-9964-7bc13a023b6e": {
+    "wallColor": "#dad8d0",
+    "shutterColor": "#5a2a2a",
+    "floors": 3,
+    "facade": "balcony",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Building with white patterned balconies. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1433647038336730"
+  },
+  "25af3d28-74c4-4ef0-bc77-af5ff343518f": {
+    "wallColor": "#b5b0a4",
+    "floors": 2,
+    "facade": "balcony",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Concrete building with a deep balcony. Seen Jan 2026: https://www.mapillary.com/app/?pKey=3082330691977563"
+  },
+  "db20fa28-423c-42bc-bbbb-4c65960b63b5": {
+    "wallColor": "#c9d2da",
+    "facade": "windows",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Benelli motorcycle shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1561293568462607"
+  },
+  "4eef50b0-fe85-40c4-ab90-a86242af28a1": {
+    "wallColor": "#c9a53a",
+    "accentColor": "#c9a53a",
+    "shutterColor": "#6b4a3a",
+    "floors": 1,
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Yellow battery shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2395432107585232"
+  },
+  "aaa5092f-3ca1-4321-a2a2-b98778d4f7f8": {
+    "wallColor": "#dfc79a",
+    "accentColor": "#3f5f4a",
+    "floors": 3,
+    "facade": "ribbon",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Cream building with green roof edge. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2139264523274903"
+  },
+  "bfeda83d-a2b7-4d2f-a445-feae4ac64df2": {
+    "wallColor": "#9c3f38",
+    "shutterColor": "#4f7c98",
+    "floors": 1,
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Red shop with blue shutters. Seen Jan 2026: https://www.mapillary.com/app/?pKey=24686018727741686"
+  },
+  "8d5fe58c-6b89-4cbc-ac50-4cdf2a050ca7": {
+    "wallColor": "#cfc8ac",
+    "shutterColor": "#4a4744",
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Shop with a ribbed cream front. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1602021347492759"
+  },
+  "a77a9812-8efd-4626-a42a-bd2870a9d12d": {
+    "wallColor": "#efece2",
+    "accentColor": "#2d7fc0",
+    "shutterColor": "#e2dfd4",
+    "floors": 2,
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Chamtech Engineering. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2810356659305876"
+  },
+  "43586cce-2b28-40aa-825f-7c542ed08a4e": {
+    "wallColor": "#ccd1d3",
+    "floors": 2,
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Pale grey building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1805053906993058"
+  },
+  "f00e274d-ef0f-478d-a542-fd17332f5cb5": {
+    "wallColor": "#b9cdb5",
+    "accentColor": "#1f5a47",
+    "floors": 2,
+    "facade": "windows",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Pale green building with dark green trim. Seen Jan 2026: https://www.mapillary.com/app/?pKey=872475268915508"
+  },
+  "f9d7a969-0153-4c3e-9d57-e2905f07c105": {
+    "wallColor": "#dfcf9f",
+    "accentColor": "#27505a",
+    "floors": 3,
+    "facade": "balcony",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Cream building with a dark roof edge. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1642310870412690"
+  },
+  "328c1a94-80cd-47dc-b91a-94ccd607c0eb": {
+    "wallColor": "#d9d2ac",
+    "floors": 3,
+    "facade": "balcony",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Cream building with pale blue balconies. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2162244984308763"
+  },
+  "2723a9c1-0804-4224-a12b-899ea362a05c": {
+    "wallColor": "#34302f",
+    "accentColor": "#e6b02a",
+    "floors": 1,
+    "facade": "plain",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Black shop with a yellow top. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1994087288189278"
+  },
+  "57fc5c6e-c9bc-47fa-821c-2b99c0454fc2": {
+    "wallColor": "#cfd3cc",
+    "floors": 3,
+    "facade": "ribbon",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Hardware and auto supply building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=839355555801953"
+  },
+  "6d65010a-8c20-45d5-9fb9-e4aa306217c6": {
+    "wallColor": "#f1f1ee",
+    "accentColor": "#ee5a2a",
+    "floors": 1,
+    "facade": "plain",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White fuel station office with an orange top. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1419648392982836"
+  },
+  "55440879-b8ac-4863-a0ec-d15f96654ba3": {
+    "wallColor": "#cfc8bf",
+    "shutterColor": "#5e4640",
+    "facade": "ribbon",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Paint center building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1581248149661310"
+  },
+  "c81fab7d-f780-4818-bde5-428f8a62f358": {
+    "wallColor": "#5f8f7c",
+    "shutterColor": "#c9a02e",
+    "floors": 2,
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Tire supply shop with a green upper floor. Seen Jan 2026: https://www.mapillary.com/app/?pKey=835812619477119"
+  },
+  "cada5915-7df8-4589-b694-a27d37c2417f": {
+    "wallColor": "#d5cfb0",
+    "shutterColor": "#b9bcc0",
+    "floors": 2,
+    "facade": "balcony",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Two joined paint shops with a balcony. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1923977695179282"
+  },
+  "7a93b594-edfe-4c13-927f-0d7056354dec": {
+    "wallColor": "#4fa98a",
+    "accentColor": "#2f7f6a",
+    "facade": "windows",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Tractor parts shop, green and white. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1294155599190840"
+  },
+  "abe7b94d-9b02-4102-8553-45520a325abb": {
+    "wallColor": "#e2cfa0",
+    "shutterColor": "#7d7d86",
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Cream warehouse. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1957787381760333"
+  },
+  "4b7a5e0a-8894-469d-b7de-7caae3a60589": {
+    "wallColor": "#3f9fd0",
+    "accentColor": "#3f9fd0",
+    "floors": 3,
+    "facade": "windows",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White and bright blue three-floor building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=854563484281035"
+  },
+  "6c2af4ee-7739-42c5-92f6-5c48570fdd93": {
+    "wallColor": "#c9bfa6",
+    "floors": 2,
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Long row of service centers. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1411380540476191"
+  },
+  "a38c0e80-7305-41fb-8b6e-e73f4d8e5dc6": {
+    "wallColor": "#dcdcd8",
+    "shutterColor": "#a9adb0",
+    "floors": 2,
+    "facade": "balcony",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White building with arched balconies. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1554207178987275"
+  },
+  "a836867b-251a-4876-81ff-4dffd8360f8a": {
+    "wallColor": "#c9a57a",
+    "shutterColor": "#8a7458",
+    "floors": 2,
+    "facade": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Tan tire shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1489346135929186"
+  },
+  "bfe83fbf-a297-4540-acd3-d346a4313d1f": {
+    "wallColor": "#d5cfa8",
+    "facade": "plain",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Shop with a yellow and white striped front. Seen Jan 2026: https://www.mapillary.com/app/?pKey=858960863803984"
+  },
+  "918b11df-7382-4742-a22e-e05421801400": {
+    "wallColor": "#ddd0a0",
+    "floors": 2,
+    "facade": "windows",
+    "ground": "glass",
+    "class": "house",
+    "source": "photo",
+    "note": "Pale yellow house. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1990561718534477"
+  },
+  "ad2026a7-1950-4396-91e7-b40263d96390": {
+    "wallColor": "#cfcdc6",
+    "floors": 2,
+    "facade": "windows",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Bakery with rooms above. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1268075118551258"
+  },
+  "dd91d77c-3b0c-445e-a5bf-87dfa8a60b2a": {
+    "wallColor": "#b9b3aa",
+    "accentColor": "#8f3b3b",
+    "floors": 1,
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Row of small shops with a red edge. Seen Jan 2026: https://www.mapillary.com/app/?pKey=657973020695499"
+  },
+  "78c077a7-a7ee-4f7a-80bd-31677d9ddfb5": {
+    "wallColor": "#dedad2",
+    "floors": 2,
+    "facade": "ribbon",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Water shop with a wide upper window. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2181184372702759"
+  },
+  "504cfe7f-757c-47d0-83f3-06636a285b29": {
+    "wallColor": "#cfcfca",
+    "floors": 2,
+    "class": "house",
+    "source": "photo",
+    "note": "White house with a balcony. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1622249215465741"
+  },
+  "cc084a5e-1ded-42c7-9883-e405a1d52a70": {
+    "wallColor": "#c9bfa0",
+    "shutterColor": "#7a6a5c",
+    "facade": "ribbon",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Car paint shop building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1059965019624906"
+  },
+  "d0cf004d-9ff7-4201-96b6-b8555cf92b81": {
+    "wallColor": "#dcdcd8",
+    "shutterColor": "#8f2f2c",
+    "floors": 2,
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White building with a battery and tire shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1190786182786014"
+  },
+  "87dd223b-8abf-4530-bd72-a9ef972a4260": {
+    "wallColor": "#aeb3bb",
+    "shutterColor": "#7f7c86",
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Grey electronics service center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=878100668326265"
+  },
+  "10f702da-dea1-4b4c-b743-f6ddaaf15d31": {
+    "wallColor": "#ddd8d0",
+    "accentColor": "#b52a3a",
+    "facade": "balcony",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Ropali motorcycle shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2971130633084166"
+  },
+  "ae394012-d3be-4828-9a3b-7cc7f9e05a26": {
+    "wallColor": "#e2e0d8",
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Coquia Ads. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1595960701417019"
+  },
+  "f80dae18-8078-4f20-a341-02f4f2344166": {
+    "wallColor": "#dfe6e0",
+    "accentColor": "#2f62a8",
+    "floors": 2,
+    "facade": "balcony",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White shop building with a curved top and blue edge. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1209828297954875"
+  },
+  "79ce10c0-dd98-4220-8f67-b1c761fd1da5": {
+    "wallColor": "#d8cdaa",
+    "accentColor": "#a8402f",
+    "shutterColor": "#7f93ab",
+    "floors": 1,
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Low cream shop with a red roof edge. Seen Jan 2026: https://www.mapillary.com/app/?pKey=949106077443724"
+  },
+  "fc88a4fe-e6c8-4ae7-a8fa-d8c9a42bee0e": {
+    "wallColor": "#d3d7da",
+    "shutterColor": "#3f3c3c",
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Andyson Auto Supply. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2121023708730937"
+  },
+  "599dfbe3-5550-4ea4-987e-e086d43fb103": {
+    "wallColor": "#d6d4c8",
+    "floors": 2,
+    "facade": "ribbon",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Tire and battery center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1420493762515498"
+  },
+  "94c64373-72b4-422b-b1c4-fa5742dbab3c": {
+    "wallColor": "#dad8d2",
+    "shutterColor": "#4a4a52",
+    "floors": 2,
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White building with shops below. Seen Jan 2026: https://www.mapillary.com/app/?pKey=4244168199163161"
+  },
+  "02ade706-8f3d-4ffd-9b5b-585b7698a4df": {
+    "wallColor": "#dcd9d4",
+    "accentColor": "#6b4030",
+    "shutterColor": "#c9c9cc",
+    "facade": "ribbon",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White and brown building with a cafe. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1152749973598985"
+  },
+  "c0f82132-8009-4a3f-a870-9c99385075a6": {
+    "wallColor": "#e0ddcf",
+    "shutterColor": "#d0cdbf",
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White gabled Denso shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1590075615218974"
+  },
+  "62384566-4cd9-4281-a7ea-7966da894501": {
+    "wallColor": "#6f7073",
+    "shutterColor": "#a9a5a8",
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Miqimi Furniture. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1628891468125814"
+  },
+  "75f0d52a-371f-43c9-a619-ef78081bfd02": {
+    "wallColor": "#9a9d9f",
+    "shutterColor": "#8d929a",
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "AJC Tiles Center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=927943042939154"
+  },
+  "bd1a49f0-c52f-4986-9e86-7b705b32c2b8": {
+    "wallColor": "#c3202f",
+    "accentColor": "#c3202f",
+    "facade": "plain",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Floor Center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1229296981880705"
+  },
+  "3003f83c-3b86-45ac-a57a-f13de09c3fbc": {
+    "wallColor": "#d9a566",
+    "floors": 1,
+    "facade": "plain",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Bolts and screws shop with a yellow sign band. Seen Jan 2026: https://www.mapillary.com/app/?pKey=913403367823965"
+  },
+  "6fee79f5-7383-4a6e-94ce-b9c7061e30d2": {
+    "wallColor": "#dadada",
+    "accentColor": "#b0262c",
+    "floors": 2,
+    "facade": "ribbon",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White building with red window trims. Seen Jan 2026: https://www.mapillary.com/app/?pKey=880529631368310"
+  },
+  "b7f58c02-0da4-4782-a65a-5f6ce877657c": {
+    "wallColor": "#dcdacd",
+    "floors": 2,
+    "facade": "balcony",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White building with a long balcony. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1411449314012811"
+  },
+  "7478d796-8520-4935-888b-2ccfb26e214b": {
+    "wallColor": "#3a3632",
+    "accentColor": "#c9a92e",
+    "facade": "plain",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Rusi motorcycle shop, black and yellow. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2162606277811580"
+  },
+  "066c602f-0ea2-4694-bfe9-d7d74ac40902": {
+    "wallColor": "#aba395",
+    "floors": 3,
+    "facade": "balcony",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Concrete building with balconies on every floor. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1216124230019396"
+  },
+  "1a22fff4-aea7-4a71-a156-78caf7485522": {
+    "wallColor": "#2f8fc0",
+    "accentColor": "#2f8fc0",
+    "floors": 1,
+    "facade": "plain",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Blue metalwork shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2417344282056804"
+  },
+  "ae962b8e-61a5-437f-9d7d-dece7796e869": {
+    "wallColor": "#d9788a",
+    "floors": 2,
+    "class": "house",
+    "source": "photo",
+    "note": "Pink house with a white balcony. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2456947244720048"
+  },
+  "18a1078d-c150-40f0-9675-22bc52d79425": {
+    "wallColor": "#dcdce0",
+    "accentColor": "#8a4a40",
+    "shutterColor": "#c5c5cc",
+    "floors": 2,
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White building with small windows. Seen Jan 2026: https://www.mapillary.com/app/?pKey=866367189498284"
+  },
+  "871e07cb-8acb-4ba8-acf6-e67a7cad3574": {
+    "wallColor": "#d9a13a",
+    "accentColor": "#3f86b5",
+    "shutterColor": "#cfcfd2",
+    "floors": 1,
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Yellow motor supply shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1584654222663199"
+  },
+  "5fd20e29-22e5-47cf-948e-4f347c57271c": {
+    "wallColor": "#d5d9dc",
+    "shutterColor": "#a8242c",
+    "floors": 3,
+    "facade": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White building with curved blue glass. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2421311171657925"
+  },
+  "12cf350a-daba-4ba6-aa88-c87726ab9cba": {
+    "wallColor": "#2f2e30",
+    "shutterColor": "#3a393a",
+    "floors": 1,
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Black tire shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=825352537208978"
+  },
+  "03359b81-9f19-406f-8ad0-bfe00a13bad7": {
+    "wallColor": "#d9dbd9",
+    "shutterColor": "#77797a",
+    "floors": 2,
+    "facade": "ribbon",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Long white building with shutters. Seen Jan 2026: https://www.mapillary.com/app/?pKey=870288912246421"
+  },
+  "3a8c6297-bd46-4884-82df-5c7ff9886aca": {
+    "wallColor": "#d8b48a",
+    "shutterColor": "#6a6a6e",
+    "floors": 3,
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Tan three-floor building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=840542015654525"
+  },
+  "f68e2f26-1674-4feb-a9ec-0b1e44731c9a": {
+    "wallColor": "#dfe8e6",
+    "accentColor": "#17a090",
+    "shutterColor": "#1f7f74",
+    "floors": 3,
+    "facade": "windows",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White and teal building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=4592952434324259"
+  },
+  "0afbdc8c-0bbb-451e-83ac-810c9dd77ccf": {
+    "wallColor": "#e0cfa8",
+    "floors": 4,
+    "facade": "windows",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Cream four-floor building. Seen Jan 2026: https://www.mapillary.com/app/?pKey=3765325707105345"
+  },
+  "3411a8ba-fb48-4aba-af37-73fab02b821a": {
+    "wallColor": "#8fc4b8",
+    "facade": "ribbon",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Bakery building, pale teal. Seen Jan 2026: https://www.mapillary.com/app/?pKey=2032072257336300"
+  },
+  "93554655-f010-4fc6-8639-da9164f34f3f": {
+    "wallColor": "#e9ebe4",
+    "accentColor": "#3d7a55",
+    "floors": 1,
+    "facade": "plain",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "White dental clinic with a green roof. Seen Jan 2026: https://www.mapillary.com/app/?pKey=25764600196564518"
+  },
+  "9c4e0b0b-a87d-4b80-bb5b-8b6b977c8736": {
+    "wallColor": "#d9bf8a",
+    "floors": 3,
+    "facade": "balcony",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Cream and brick building with curved balconies. Seen Jan 2026: https://www.mapillary.com/app/?pKey=896213552764744"
+  },
+  "05abc490-83d9-4900-9d0b-ec3f90cb9430": {
+    "wallColor": "#c5cbd2",
+    "accentColor": "#d9a03a",
+    "shutterColor": "#a08080",
+    "floors": 1,
+    "facade": "plain",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Metal and stainless center. Seen Jan 2026: https://www.mapillary.com/app/?pKey=25658093723848965"
+  },
+  "0cc339c1-089b-41d5-a416-d7bfd148a2e1": {
+    "wallColor": "#6b4238",
+    "floors": 2,
+    "class": "house",
+    "source": "photo",
+    "note": "Brown building behind a grille. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1859274111360237"
+  },
+  "d64e2910-f093-45f3-99a5-6908f6af0906": {
+    "wallColor": "#e8b020",
+    "accentColor": "#c0262b",
+    "shutterColor": "#5f5650",
+    "floors": 2,
+    "facade": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Yellow machine works with a red frame. Seen Jan 2026: https://www.mapillary.com/app/?pKey=3180617682327258"
+  },
+  "6c92634f-9d82-44b2-871b-207ed024bf09": {
+    "wallColor": "#e6d35a",
+    "floors": 2,
+    "class": "house",
+    "source": "photo",
+    "note": "Yellow and lilac house. Seen Jan 2026: https://www.mapillary.com/app/?pKey=882788751175130"
+  },
+  "932e7698-108f-42f3-a008-af20d0859610": {
+    "wallColor": "#cfc4ad",
+    "floors": 1,
+    "facade": "plain",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Sports bar with a roof deck. Seen Jan 2026: https://www.mapillary.com/app/?pKey=1399995598539641"
+  },
+  "0fa99f58-55e6-467d-a8cb-17997f747fb4": {
+    "wallColor": "#4fae9e",
+    "accentColor": "#23718a",
+    "floors": 1,
+    "facade": "plain",
+    "ground": "glass",
+    "class": "commercial",
+    "source": "photo",
+    "note": "Teal shop. Seen Jan 2026: https://www.mapillary.com/app/?pKey=3654881187987161"
   }
 }

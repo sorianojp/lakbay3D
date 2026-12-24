@@ -150,8 +150,8 @@ export function computeSolarAtmosphere(
     sunColor = lerpColorHex(0xfff1d6, 0xffffff, t);
     hemiSky = lerpColorHex(0xe8f4ff, 0xe0f2fe, t);
     hemiGround = lerpColorHex(0x6c7a89, 0x64748b, t);
-    sunIntensity = 1.82 + t * 0.32;
-    hemiIntensity = 0.92 + (1 - t) * 0.12;
+    sunIntensity = 2.6 + t * 0.4;
+    hemiIntensity = 2.4 + (1 - t) * 0.2;
     nightFactor = 0.0;
     starIntensity = 0.0;
     cloudColor = 0xffffff;
@@ -168,8 +168,8 @@ export function computeSolarAtmosphere(
     sunColor = lerpColorHex(0xff924c, 0xfff1d6, t);
     hemiSky = lerpColorHex(0xfdba74, 0xe8f4ff, t);
     hemiGround = lerpColorHex(0x475569, 0x6c7a89, t);
-    sunIntensity = 1.42 + t * 0.4;
-    hemiIntensity = 0.76 + t * 0.28;
+    sunIntensity = 2 + t * 0.6;
+    hemiIntensity = 1.4 + t * 1.2;
     nightFactor = (1 - t) * 0.45;
     starIntensity = (1 - t) * 0.12;
     cloudColor = lerpColorHex(0xfdba74, 0xfff8eb, t);
@@ -186,8 +186,8 @@ export function computeSolarAtmosphere(
     sunColor = lerpColorHex(0x93c5fd, 0xff924c, t);
     hemiSky = lerpColorHex(0x4b6390, 0xfdba74, t);
     hemiGround = lerpColorHex(0x1c273b, 0x475569, t);
-    sunIntensity = 0.78 + t * 0.64;
-    hemiIntensity = 0.7 + t * 0.08;
+    sunIntensity = 0.9 + t * 1.1;
+    hemiIntensity = 0.85 + t * 0.55;
     nightFactor = 1.0 - t * 0.55;
     starIntensity = (1 - t) * 0.85 + 0.12;
     cloudColor = lerpColorHex(0x3b4d6b, 0xfdba74, t);
@@ -203,8 +203,8 @@ export function computeSolarAtmosphere(
     sunColor = 0x93c5fd;
     hemiSky = 0x4c6490;
     hemiGround = 0x162033;
-    sunIntensity = 0.76;
-    hemiIntensity = 0.72;
+    sunIntensity = 0.9;
+    hemiIntensity = 0.85;
     nightFactor = 1.0;
     starIntensity = 0.96;
     cloudColor = 0x3b4d6b;

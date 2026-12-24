@@ -2993,7 +2993,8 @@ function buildRealisticBuildings(
         : profile.roofStyle === 'pyramidal'
           ? Math.min(4.2, Math.min(bw, bd) * 0.34)
           : Math.min(3.0, Math.min(bw, bd) * 0.22));
-    if (wantsPitched && isBakedBuilding) topY = Math.max(Math.min(topY, groundY + 2.5), topY - peakH * 0.6);
+    // Measured heights take in the roof; heights counted from floors are the walls alone
+    if (wantsPitched && isBakedBuilding && b.props['wallsOnly'] !== true) topY = Math.max(Math.min(topY, groundY + 2.5), topY - peakH * 0.6);
 
     // 2. Walls, with floors counted up from street level
     const style = FACADE_STYLES.find((s) => s === b.props['facade']);

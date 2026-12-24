@@ -10,7 +10,7 @@ export type TownKind = 'commercial' | 'house';
 export type WallRole = 'front' | 'side' | 'party';
 
 /** Upper-floor look confirmed from a photo; the ground floor gets roll-up shutters or a glass storefront */
-export const FACADE_STYLES = ['windows', 'ribbon', 'balcony', 'glass'] as const;
+export const FACADE_STYLES = ['windows', 'ribbon', 'balcony', 'glass', 'plain'] as const;
 export type FacadeStyle = (typeof FACADE_STYLES)[number];
 export interface ConfirmedFacade {
   style: FacadeStyle;

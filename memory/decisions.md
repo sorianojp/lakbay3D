@@ -75,3 +75,7 @@
 
 ## 2026-12-24 — Shared Facade Styles for Photo-Matched Buildings
 - **Why:** four upper-floor styles (`windows`, `ribbon`, `balcony`, `glass`) plus shutters or glass at street level cover most Perez Boulevard buildings and can be reused on other streets. Only landmarks get custom shapes. A building with a `facade` never gets invented shop signs.
+
+## 2026-12-24 — Daylight Shows Recorded Colors
+- **Why:** the film-style tone curve (ACES) and weak sky light turned a shaded white wall dark grey and mid-grey nearly black. Tone mapping is now linear at exposure 1, with stronger sun and sky light by day; night is almost unchanged. Judge building colors in the app's own light (`computeSolarAtmosphere`), not in a test scene.
+- Heights counted from floors are the walls alone, so a sloped roof sits on top of them. Satellite heights include the roof, so walls are lowered to fit. Lowering both had drawn about 45 buildings one floor short.

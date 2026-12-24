@@ -211,7 +211,7 @@ export function checkBuildingOverrides(overrides, buildings) {
     if (!['surveyed', 'photo'].includes(o.source)) bad.push('source must be surveyed or photo');
     if (o.height !== undefined && !(o.height > 1 && o.height < 200)) bad.push('height must be in meters');
     if (o.floors !== undefined && !(Number.isInteger(o.floors) && o.floors > 0 && o.floors < 60)) bad.push('floors must be a whole number');
-    if (o.facade !== undefined && !['windows', 'ribbon', 'balcony', 'glass'].includes(o.facade)) bad.push('no such facade');
+    if (o.facade !== undefined && !['windows', 'ribbon', 'balcony', 'glass', 'plain'].includes(o.facade)) bad.push('no such facade');
     if (o.ground !== undefined && !(o.facade && ['shutters', 'glass'].includes(o.ground))) bad.push('ground must be shutters or glass, and needs a facade');
     if (o.model?.startsWith('luzon-') && !o.facade) bad.push('this model needs a facade');
     if (o.model !== undefined && !MODELS.includes(o.model)) bad.push('no such model');

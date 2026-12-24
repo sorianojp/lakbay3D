@@ -140,7 +140,7 @@ export function applyBakedTile(data: ParsedTileData, baked: BakedTile, projectio
       for (let i = 2; i < flat.length; i++) flat[i] += flat[i - 2];
       return toLocal(flat);
     })),
-    props: { baked: true, render_height: b.h, render_min_height: b.m ?? 0, class: b.c, name: b.n, roof: b.f, colour: b.w, accent: b.a, facade: b.u, ground: b.g, shutter: b.t, confirmed: b.k === 1, model: b.l },
+    props: { baked: true, render_height: b.h, render_min_height: b.m ?? 0, class: b.c, name: b.n, roof: b.f, colour: b.w, accent: b.a, facade: b.u, ground: b.g, shutter: b.t, confirmed: b.k === 1, model: b.l, wallsOnly: b.s === 'p' || b.s === 'd' },
   }));
   data.roads = [];
   data.roadNames = [];
